@@ -96,5 +96,6 @@
   "settings.timer": "タイマー",
   "settings.timesup": "時間になったら",
   "settings.focus": "集中している間",
-  "settings.general": "一般"
+  "settings.general": "一般",
+  "option.links": "ripe:// リンクによるタイマーの操作を許可"
 }

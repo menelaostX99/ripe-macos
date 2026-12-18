@@ -25,6 +25,8 @@ final class AlertController: NSObject {
   private var leaving: [NSWindow] = []
   private var kind: Phase = .focus
   private var shownAt = Date.distantPast
+  /// Which call for the screen is the one on show.
+  private var shownID = -1
   /// The app that had the keyboard, to hand it back afterwards.
   private var previous: NSRunningApplication?
 
@@ -41,16 +43,37 @@ final class AlertController: NSObject {
 
   /// Puts the screen up or takes it down to match the store.
   func sync() {
-    if let alert = store.alert, windows.isEmpty {
-      show(alert)
-    } else if store.alert == nil && !windows.isEmpty {
+    if let alert = store.alert {
+      if windows.isEmpty {
+        show(alert)
+      } else if shownID != store.alertID {
+        replace(with: alert)
+      }
+    } else if !windows.isEmpty {
       hide()
     }
+  }
+
+  /// Another phase ran out while the screen was still up: every display is
+  /// laid again for the new one, and the keys follow it. The app to hand
+  /// the keyboard back to stays the one that had it first.
+  private func replace(with alert: Phase) {
+    for window in windows { window.orderOut(nil) }
+    windows = []
+    kind = alert
+    shownAt = Date()
+    shownID = store.alertID
+    makeWindows(fadeIn: false)
+    activateApp()
+    let main = windows.first { $0.screen == NSScreen.main } ?? windows.first
+    main?.makeKeyAndOrderFront(nil)
+    for window in windows where window !== main { window.orderFrontRegardless() }
   }
 
   private func show(_ alert: Phase) {
     kind = alert
     shownAt = Date()
+    shownID = store.alertID
     let front = NSWorkspace.shared.frontmostApplication
     previous = front?.processIdentifier == ProcessInfo.processInfo.processIdentifier ? nil : front
     makeWindows(fadeIn: true)
@@ -304,7 +327,7 @@ struct TimesUpView: View {
     if nextRunning {
       return L.t(afterFocus ? "alert.focus.running" : "alert.break.running", store.clockText)
     }
-    return L.t(afterFocus ? "alert.focus.body" : "alert.break.body", L.number(nextMinutes))
+    return L.tn(afterFocus ? "alert.focus.body" : "alert.break.body", nextMinutes, L.number(nextMinutes))
   }
 }
 

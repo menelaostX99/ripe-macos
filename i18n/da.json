@@ -65,7 +65,10 @@
     "one": "%1 minuts fokus klaret. Gå væk fra skærmen.",
     "other": "%1 minutters fokus klaret. Gå væk fra skærmen."
   },
-  "alert.focus.body": "Tid til %1 minutters pause.",
+  "alert.focus.body": {
+    "one": "Tid til %1 minuts pause.",
+    "other": "Tid til %1 minutters pause."
+  },
   "alert.focus.running": "Din pause slutter om %1",
   "alert.focus.accept": "Start pausen",
   "alert.focus.decline": "Spring pausen over",
@@ -76,7 +79,10 @@
     "one": "Din pause på %1 minut er slut.",
     "other": "Din pause på %1 minutter er slut."
   },
-  "alert.break.body": "Klar til %1 minutters fokus?",
+  "alert.break.body": {
+    "one": "Klar til %1 minuts fokus?",
+    "other": "Klar til %1 minutters fokus?"
+  },
   "alert.break.running": "Fokuserer · %1 tilbage",
   "alert.break.accept": "Start fokus",
   "alert.break.keys": "Enter for at fortsætte · 5 for fem minutter mere · Esc for at lukke",
@@ -108,5 +114,6 @@
   "settings.timer": "Timer",
   "settings.timesup": "Når tiden er gået",
   "settings.focus": "Under fokus",
-  "settings.general": "Generelt"
+  "settings.general": "Generelt",
+  "option.links": "Lad ripe://-links styre timeren"
 }

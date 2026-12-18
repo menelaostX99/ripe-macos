@@ -164,6 +164,12 @@ final class Voice {
     self.queue = DispatchQueue(label: "ripe.voice." + id, qos: .userInitiated)
   }
 
+  /// The voice owns its reader: whichever way the voice goes, including one
+  /// that never got to play, the file is closed exactly once.
+  deinit {
+    if let reader = reader { ripe_vorbis_close(reader) }
+  }
+
   func fade(to target: Float, over seconds: TimeInterval) {
     fadeFrom = gain
     fadeTo = target

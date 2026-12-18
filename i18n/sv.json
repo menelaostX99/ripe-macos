@@ -65,7 +65,10 @@
     "one": "%1 minuts fokus avklarad. Gå bort från skärmen.",
     "other": "%1 minuters fokus avklarade. Gå bort från skärmen."
   },
-  "alert.focus.body": "Dags för %1 minuters paus.",
+  "alert.focus.body": {
+    "one": "Dags för %1 minuts paus.",
+    "other": "Dags för %1 minuters paus."
+  },
   "alert.focus.running": "Din paus slutar om %1",
   "alert.focus.accept": "Starta pausen",
   "alert.focus.decline": "Hoppa över pausen",
@@ -76,7 +79,10 @@
     "one": "Din paus på %1 minut är slut.",
     "other": "Din paus på %1 minuter är slut."
   },
-  "alert.break.body": "Redo för %1 minuters fokus?",
+  "alert.break.body": {
+    "one": "Redo för %1 minuts fokus?",
+    "other": "Redo för %1 minuters fokus?"
+  },
   "alert.break.running": "Fokuserar · %1 kvar",
   "alert.break.accept": "Börja fokusera",
   "alert.break.keys": "Enter för att fortsätta · 5 för fem minuter till · Esc för att stänga",
@@ -108,5 +114,6 @@
   "settings.timer": "Timer",
   "settings.timesup": "När tiden är ute",
   "settings.focus": "Under fokus",
-  "settings.general": "Allmänt"
+  "settings.general": "Allmänt",
+  "option.links": "Låt ripe://-länkar styra timern"
 }

@@ -101,5 +101,6 @@
   "settings.timer": "Minutnik",
   "settings.timesup": "Gdy czas minie",
   "settings.focus": "Podczas skupienia",
-  "settings.general": "Ogólne"
+  "settings.general": "Ogólne",
+  "option.links": "Pozwól linkom ripe:// sterować minutnikiem"
 }

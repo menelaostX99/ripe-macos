@@ -44,5 +44,11 @@ final class CatalogTests: XCTestCase {
     XCTAssertFalse(english.t("sounds.missing").contains("omarchy"))
     XCTAssertFalse(greek.t("sounds.missing").contains("omarchy"))
     XCTAssertEqual(english.t("no.such.key"), "no.such.key")
+    // One minute is "1 minute", in the next-phase line too.
+    XCTAssertEqual(Catalog.fill(english.tn("alert.break.body", 1), ["1"]), "Ready for 1 minute of focus?")
+    XCTAssertEqual(Catalog.fill(english.tn("alert.break.body", 25), ["25"]), "Ready for 25 minutes of focus?")
+    XCTAssertTrue(greek.tn("alert.break.body", 1).contains("λεπτό "))
+    // A plain string answers for every number.
+    XCTAssertEqual(Catalog.fill(english.tn("alert.focus.body", 1), ["1"]), "Time for a 1-minute break.")
   }
 }

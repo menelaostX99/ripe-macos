@@ -458,6 +458,11 @@ public enum Model {
     let state = sanitizeState(raw)
     let timer = RipeTimer(phase: state.phase, status: state.status, endsAt: state.endsAt,
                           remainingMs: state.remainingMs, plannedMs: state.plannedMs)
+    // An end further off than any session can be is not a session: the
+    // file is damaged, and the phase starts over at rest.
+    if timer.status == .running && timer.endsAt - now > maxSessionMs {
+      return Restored(timer: .idle(timer.phase), missed: nil)
+    }
     if timer.status != .running || now < timer.endsAt {
       return Restored(timer: timer, missed: nil)
     }
@@ -476,7 +481,9 @@ public enum Model {
   /// "24:59", or "1:04:59" past the hour. Rounds up so a fresh 25 minutes
   /// reads 25:00 and the last second reads 00:01, not 00:00.
   public static func clock(_ ms: Double) -> String {
-    let total = max(0, Int((ms / 1000).rounded(.up)))
+    // Bounded before it becomes an integer, whatever it was handed.
+    let seconds = ms.isFinite ? min(max(0, ms / 1000), 359_999) : 0
+    let total = Int(seconds.rounded(.up))
     let h = total / 3600
     let m = (total % 3600) / 60
     let s = total % 60

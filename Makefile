@@ -10,10 +10,12 @@ APP      := build/Ripe.app
 VERSION  := $(shell cat VERSION)
 BINDIR   ?= /usr/local/bin
 
-# Blanket's sounds are fetched from its repository at this release and
-# bundled into the app; nothing is downloaded when Ripe runs.
-BLANKET_TAG := 0.8.0
-BLANKET     := build/blanket-$(BLANKET_TAG)
+# Blanket's sounds are fetched from its repository at one exact commit (its
+# 0.8.0 release) and bundled into the app; nothing is downloaded when Ripe
+# runs. Every file is checked against Support/sounds.sha256 on every build.
+BLANKET_COMMIT := a961c1faeab69a61605b8733692b709ab5d2f09f
+BLANKET        := build/blanket-$(BLANKET_COMMIT)
+SOUNDS_OUT     := $(APP)/Contents/Resources/Sounds
 SOUNDS      := rain storm wind waves stream birds summer-night fireplace coffee-shop city train boat white-noise pink-noise
 
 .PHONY: all app install cli test clean run
@@ -31,14 +33,21 @@ app: $(BLANKET)/.fetched build/AppIcon.icns
 	plutil -replace CFBundleVersion -string "$(VERSION)" $(APP)/Contents/Info.plist
 	cp build/AppIcon.icns chime.wav $(APP)/Contents/Resources/
 	cp i18n/*.json $(APP)/Contents/Resources/i18n/
-	for sound in $(SOUNDS); do cp "$(BLANKET)/data/resources/sounds/$$sound.ogg" $(APP)/Contents/Resources/Sounds/; done
-	cp $(BLANKET)/SOUNDS_LICENSING.md $(APP)/Contents/Resources/Sounds/
+	set -e; for sound in $(SOUNDS); do cp "$(BLANKET)/data/resources/sounds/$$sound.ogg" $(SOUNDS_OUT)/; done
+	cp $(BLANKET)/SOUNDS_LICENSING.md $(SOUNDS_OUT)/
+	@# What goes into the app is exactly what was reviewed: all fourteen
+	@# recordings and their licence list, byte for byte.
+	cd $(SOUNDS_OUT) && shasum -a 256 -c "$(CURDIR)/Support/sounds.sha256"
+	test "$$(ls $(SOUNDS_OUT) | wc -l | tr -d ' ')" = "$$(wc -l < Support/sounds.sha256 | tr -d ' ')"
 	codesign --force --sign - $(APP)
 	@echo "Built $(APP) $(VERSION)"
 
 $(BLANKET)/.fetched:
 	rm -rf $(BLANKET)
-	git clone --quiet --depth 1 --branch $(BLANKET_TAG) https://github.com/rafaelmardojai/blanket.git $(BLANKET)
+	git init --quiet $(BLANKET)
+	git -C $(BLANKET) fetch --quiet --depth 1 https://github.com/rafaelmardojai/blanket.git $(BLANKET_COMMIT)
+	git -C $(BLANKET) -c advice.detachedHead=false checkout --quiet FETCH_HEAD
+	test "$$(git -C $(BLANKET) rev-parse HEAD)" = "$(BLANKET_COMMIT)"
 	touch $@
 
 build/AppIcon.icns: Support/AppIcon.png
@@ -50,14 +59,25 @@ build/AppIcon.icns: Support/AppIcon.png
 	done
 	iconutil -c icns build/AppIcon.iconset -o $@
 
+# The new app is built and its signature checked before the old one is
+# touched, and it is copied in beside the old one before they are swapped.
 install: app
+	codesign --verify --deep --strict $(APP)
+	rm -rf /Applications/Ripe.app.new
+	cp -R $(APP) /Applications/Ripe.app.new
 	osascript -e 'quit app "Ripe"' 2>/dev/null || true
 	rm -rf /Applications/Ripe.app
-	cp -R $(APP) /Applications/
+	mv /Applications/Ripe.app.new /Applications/Ripe.app
 	open /Applications/Ripe.app
 	@echo "Installed /Applications/Ripe.app"
 
+# Links the `ripe` command, but never over a command that is not Ripe's.
 cli:
+	@if [ -e "$(BINDIR)/ripe" ] || [ -L "$(BINDIR)/ripe" ]; then \
+	  if [ "$$(readlink "$(BINDIR)/ripe")" != "/Applications/Ripe.app/Contents/MacOS/Ripe" ]; then \
+	    echo "$(BINDIR)/ripe already exists and is not Ripe's; not replacing it. Try: make cli BINDIR=~/bin"; exit 1; \
+	  fi; \
+	fi
 	mkdir -p $(BINDIR)
 	ln -sf /Applications/Ripe.app/Contents/MacOS/Ripe $(BINDIR)/ripe
 	@echo "Linked $(BINDIR)/ripe; try: ripe status"

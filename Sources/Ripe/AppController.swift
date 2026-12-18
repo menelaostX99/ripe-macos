@@ -26,6 +26,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
   /// popover before the icon hears it, and must not open it again.
   private var closedAt = Date.distantPast
   private var settingsWindow: NSWindow?
+  /// The requests from the command line already carried out.
+  private var handled: Set<String> = []
 
   init(store: RipeStore) {
     self.store = store
@@ -59,15 +61,26 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     return false
   }
 
-  /// ripe://toggle, ripe://extend/5, ripe://mix/Rainy%20café, …
+  /// ripe://panel, and with the user's say-so ripe://toggle, ripe://extend/5, …
+  /// A link can come from any web page or app, so it is held to far less
+  /// than the command line: see `linkCommands`.
   func application(_ application: NSApplication, open urls: [URL]) {
     for url in urls where url.scheme?.lowercased() == "ripe" {
       var args: [String] = []
       if let host = url.host, !host.isEmpty { args.append(host) }
       args += url.pathComponents.filter { $0 != "/" }
-      _ = run(args)
+      _ = run(args, from: .link)
     }
   }
+
+  enum CommandSource {
+    case commandLine, link
+  }
+
+  /// What a link may ask for once the user has allowed links to control the
+  /// timer; without that, a link only opens the panel. Never settings, the
+  /// sounds, Do Not Disturb, the time's-up screen, or quitting.
+  static let linkCommands: Set<String> = ["toggle", "start", "pause", "skip", "reset", "phase", "extend"]
 
   func applicationWillTerminate(_ notification: Notification) {
     store.shutDown()
@@ -400,6 +413,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
           let args = message["args"] as? [String]
     else { return }
     Task { @MainActor in
+      // A request delivered twice is carried out once.
+      if self.handled.contains(token) { return }
+      self.handled.insert(token)
+      if self.handled.count > 64 { self.handled = [token] }
       let output = self.run(args)
       DistributedNotificationCenter.default().postNotificationName(
         replyNotification, object: token, userInfo: ["output": output], deliverImmediately: true)
@@ -408,9 +425,15 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
   /// Runs one command and returns what it has to say: "" for most, JSON for
   /// status, and "error: …" when the command was not understood.
-  func run(_ args: [String]) -> String {
+  func run(_ args: [String], from source: CommandSource = .commandLine) -> String {
     guard let command = args.first?.lowercased() else { return "error: no command (try: ripe help)" }
     let rest = Array(args.dropFirst())
+
+    if source == .link && command != "panel" {
+      guard store.linksControl, AppController.linkCommands.contains(command) else {
+        return "error: links may not \(command)"
+      }
+    }
 
     func phase(_ at: Int) -> Phase? {
       at < rest.count ? Phase(rawValue: rest[at].lowercased()) : nil
@@ -419,7 +442,23 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
       guard at < rest.count, let value = Double(rest[at]), value.isFinite else { return nil }
       return max(-100_000, min(100_000, value))
     }
+    func onOff(_ at: Int) -> Bool? {
+      guard at < rest.count else { return nil }
+      switch rest[at].lowercased() {
+      case "on", "true", "1": return true
+      case "off", "false", "0": return false
+      default: return nil
+      }
+    }
     let wrong = "error: \(command) needs other arguments (try: ripe help)"
+    // Every command takes an exact number of arguments, and nothing changes
+    // unless all of them are understood.
+    let counts: [String: Int] = [
+      "panel": 0, "toggle": 0, "start": 0, "pause": 0, "skip": 0, "reset": 0, "phase": 1, "minutes": 2,
+      "extend": 1, "option": 2, "sounds": 0, "sound": 1, "volume": 1, "timesup": 1, "dismiss": 0,
+      "status": 0, "quit": 0,
+    ]
+    if let count = counts[command], rest.count != count { return wrong }
 
     switch command {
     case "panel": togglePanel()
@@ -438,18 +477,20 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
       guard let count = number(0) else { return wrong }
       store.extend(count)
     case "mix":
+      let name = rest.joined(separator: " ")
       guard !rest.isEmpty else { return wrong }
-      store.loadMix(rest.joined(separator: " "))
+      guard Model.mixIndex(store.settings.mixes, name) != nil else { return "error: no saved mix is called \(name)" }
+      store.loadMix(name)
     case "option":
-      guard rest.count >= 2, let flag = Flag(rawValue: rest[0]) else { return wrong }
-      store.setFlag(flag, ["on", "true", "1"].contains(rest[1].lowercased()))
+      guard let flag = Flag(rawValue: rest[0]), let on = onOff(1) else { return wrong }
+      store.setFlag(flag, on)
     case "sounds": store.toggleAmbient()
     case "sound":
-      guard let id = rest.first, Model.sounds.contains(id) else { return wrong }
-      store.toggleSound(id)
+      guard Model.sounds.contains(rest[0]) else { return wrong }
+      store.toggleSound(rest[0])
     case "volume":
-      guard let percent = number(0) else { return wrong }
-      store.setMaster(max(0, min(1, percent / 100)))
+      guard let percent = number(0), percent >= 0, percent <= 100 else { return wrong }
+      store.setMaster(percent / 100)
     case "timesup":
       guard let kind = phase(0) else { return wrong }
       store.showAlert(kind)

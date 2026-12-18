@@ -117,6 +117,21 @@ final class ModelTests: XCTestCase {
     XCTAssertEqual(Model.sanitizeState(["heldDnd": 1]).heldDnd, false)
   }
 
+  func testDamagedStateIsSurvived() {
+    // A deadline centuries away, or not a number at all, never reaches the clock.
+    let far: [String: Any] = ["phase": "break", "status": "running", "endsAt": 1e300, "plannedMs": 5 * MIN]
+    let back = Model.restore(far, t0)
+    XCTAssertEqual(back.timer, .idle(.rest))
+    XCTAssertNil(back.missed)
+    XCTAssertEqual(Model.clock(1e300), "99:59:59")
+    XCTAssertEqual(Model.clock(.infinity), "00:00")
+    XCTAssertEqual(Model.clock(.nan), "00:00")
+    XCTAssertEqual(Model.clock(-5), "00:00")
+    // A session that ended long ago is reported once, not replayed.
+    let old: [String: Any] = ["phase": "focus", "status": "running", "endsAt": -1e12, "plannedMs": 25 * MIN]
+    XCTAssertEqual(Model.restore(old, t0).timer, .idle(.rest))
+  }
+
   func testStateFromDisk() throws {
     let json = #"{"phase":"break","status":"paused","endsAt":0,"remainingMs":120000,"plannedMs":300000,"heldDnd":true}"#
     let raw = try JSONSerialization.jsonObject(with: Data(json.utf8))

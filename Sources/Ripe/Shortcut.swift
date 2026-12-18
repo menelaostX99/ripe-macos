@@ -161,10 +161,15 @@ final class GlobalShortcut: ObservableObject {
 
   private static func load(from defaults: UserDefaults) -> KeyCombo? {
     if defaults.bool(forKey: "shortcut.off") { return nil }
-    guard let key = defaults.string(forKey: "shortcut.key") else { return .standard }
-    let modifiers = NSEvent.ModifierFlags(rawValue: UInt(defaults.integer(forKey: "shortcut.modifiers")))
-      .intersection(KeyCombo.allowed)
-    return KeyCombo(keyCode: UInt16(defaults.integer(forKey: "shortcut.keyCode")), modifiers: modifiers, key: key)
+    // Saved values are checked before use: anything out of range, or a
+    // shortcut with no ⌘, ⌥ or ⌃, falls back to the standard one.
+    guard let key = defaults.string(forKey: "shortcut.key"), !key.isEmpty, key.count <= 8,
+          let keyCode = UInt16(exactly: defaults.integer(forKey: "shortcut.keyCode")),
+          let raw = UInt(exactly: defaults.integer(forKey: "shortcut.modifiers"))
+    else { return .standard }
+    let modifiers = NSEvent.ModifierFlags(rawValue: raw).intersection(KeyCombo.allowed)
+    if modifiers.intersection([.command, .option, .control]).isEmpty { return .standard }
+    return KeyCombo(keyCode: keyCode, modifiers: modifiers, key: key)
   }
 }
 

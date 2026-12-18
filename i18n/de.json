@@ -65,7 +65,10 @@
     "one": "%1 Minute Fokus geschafft. Geh weg vom Bildschirm.",
     "other": "%1 Minuten Fokus geschafft. Geh weg vom Bildschirm."
   },
-  "alert.focus.body": "Zeit für %1 Minuten Pause.",
+  "alert.focus.body": {
+    "one": "Zeit für %1 Minute Pause.",
+    "other": "Zeit für %1 Minuten Pause."
+  },
   "alert.focus.running": "Deine Pause endet in %1",
   "alert.focus.accept": "Pause starten",
   "alert.focus.decline": "Pause überspringen",
@@ -76,7 +79,10 @@
     "one": "Deine Pause von %1 Minute ist vorbei.",
     "other": "Deine Pause von %1 Minuten ist vorbei."
   },
-  "alert.break.body": "Bereit für %1 Minuten Fokus?",
+  "alert.break.body": {
+    "one": "Bereit für %1 Minute Fokus?",
+    "other": "Bereit für %1 Minuten Fokus?"
+  },
   "alert.break.running": "Im Fokus · noch %1",
   "alert.break.accept": "Fokus starten",
   "alert.break.keys": "Enter zum Fortfahren · 5 für fünf Minuten mehr · Esc zum Schließen",
@@ -108,5 +114,6 @@
   "settings.timer": "Timer",
   "settings.timesup": "Wenn die Zeit um ist",
   "settings.focus": "Während des Fokus",
-  "settings.general": "Allgemein"
+  "settings.general": "Allgemein",
+  "option.links": "ripe://-Links dürfen den Timer steuern"
 }

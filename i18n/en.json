@@ -78,7 +78,10 @@
     "one": "Your %1-minute break is over.",
     "other": "Your %1-minute break is over."
   },
-  "alert.break.body": "Ready for %1 minutes of focus?",
+  "alert.break.body": {
+    "one": "Ready for %1 minute of focus?",
+    "other": "Ready for %1 minutes of focus?"
+  },
   "alert.break.running": "Focusing · %1 left",
   "alert.break.accept": "Start focusing",
   "alert.break.keys": "Enter to continue · 5 for five more minutes · Esc to close",
@@ -111,5 +114,6 @@
   "settings.timer": "Timer",
   "settings.timesup": "When time is up",
   "settings.focus": "While focusing",
-  "settings.general": "General"
+  "settings.general": "General",
+  "option.links": "Let ripe:// links control the timer"
 }

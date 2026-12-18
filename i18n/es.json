@@ -65,7 +65,10 @@
     "one": "%1 minuto de enfoque completado. Aléjate de la pantalla.",
     "other": "%1 minutos de enfoque completados. Aléjate de la pantalla."
   },
-  "alert.focus.body": "Hora de un descanso de %1 minutos.",
+  "alert.focus.body": {
+    "one": "Hora de un descanso de %1 minuto.",
+    "other": "Hora de un descanso de %1 minutos."
+  },
   "alert.focus.running": "Tu descanso termina en %1",
   "alert.focus.accept": "Iniciar el descanso",
   "alert.focus.decline": "Saltar el descanso",
@@ -76,7 +79,10 @@
     "one": "Tu descanso de %1 minuto ha terminado.",
     "other": "Tu descanso de %1 minutos ha terminado."
   },
-  "alert.break.body": "¿Listo para %1 minutos de enfoque?",
+  "alert.break.body": {
+    "one": "¿Listo para %1 minuto de enfoque?",
+    "other": "¿Listo para %1 minutos de enfoque?"
+  },
   "alert.break.running": "Enfocado · quedan %1",
   "alert.break.accept": "Iniciar el enfoque",
   "alert.break.keys": "Intro para continuar · 5 para cinco minutos más · Esc para cerrar",
@@ -108,5 +114,6 @@
   "settings.timer": "Temporizador",
   "settings.timesup": "Cuando se acaba el tiempo",
   "settings.focus": "Durante el enfoque",
-  "settings.general": "General"
+  "settings.general": "General",
+  "option.links": "Permitir que los enlaces ripe:// controlen el temporizador"
 }

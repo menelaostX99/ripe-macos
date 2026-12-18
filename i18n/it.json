@@ -65,7 +65,10 @@
     "one": "%1 minuto di concentrazione completato. Allontanati dallo schermo.",
     "other": "%1 minuti di concentrazione completati. Allontanati dallo schermo."
   },
-  "alert.focus.body": "È ora di una pausa di %1 minuti.",
+  "alert.focus.body": {
+    "one": "È ora di una pausa di %1 minuto.",
+    "other": "È ora di una pausa di %1 minuti."
+  },
   "alert.focus.running": "La pausa finisce tra %1",
   "alert.focus.accept": "Avvia la pausa",
   "alert.focus.decline": "Salta la pausa",
@@ -76,7 +79,10 @@
     "one": "La tua pausa di %1 minuto è finita.",
     "other": "La tua pausa di %1 minuti è finita."
   },
-  "alert.break.body": "Pronto per %1 minuti di concentrazione?",
+  "alert.break.body": {
+    "one": "Pronto per %1 minuto di concentrazione?",
+    "other": "Pronto per %1 minuti di concentrazione?"
+  },
   "alert.break.running": "Concentrazione · mancano %1",
   "alert.break.accept": "Avvia la concentrazione",
   "alert.break.keys": "Invio per continuare · 5 per altri cinque minuti · Esc per chiudere",
@@ -108,5 +114,6 @@
   "settings.timer": "Timer",
   "settings.timesup": "Allo scadere del tempo",
   "settings.focus": "Durante la concentrazione",
-  "settings.general": "Generali"
+  "settings.general": "Generali",
+  "option.links": "Consenti ai link ripe:// di controllare il timer"
 }

@@ -1,10 +1,15 @@
 name: Build
 
-# Runs every test, builds Ripe.app, and keeps it as a download.
+# Runs every test and builds Ripe.app. What it uploads is a TEST BUILD of
+# one commit, named after that commit: for checking a change, not a release.
 on:
   push:
   pull_request:
   workflow_dispatch:
+
+# The job only reads the repository: no secrets, no write access.
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -12,17 +17,23 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      # Actions are pinned to exact commits, with the release in a comment.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: String tests
         run: node tests/strings.test.js
       - name: Swift tests
         run: swift test
       - name: Build Ripe.app
         run: make app
+      - name: Architectures
+        run: lipo -archs build/Ripe.app/Contents/MacOS/Ripe
       - name: Zip
         working-directory: build
-        run: ditto -c -k --keepParent Ripe.app Ripe-macOS.zip
-      - uses: actions/upload-artifact@v4
+        run: ditto -c -k --keepParent Ripe.app Ripe-test-build.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Ripe-macOS
-          path: build/Ripe-macOS.zip
+          name: Ripe-test-build-${{ github.sha }}
+          path: build/Ripe-test-build.zip
+          retention-days: 14

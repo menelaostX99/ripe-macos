@@ -3,6 +3,7 @@ import RipeCore
 
 let commandNotification = Notification.Name("com.menelaostx99.ripe.command")
 let replyNotification = Notification.Name("com.menelaostx99.ripe.reply")
+let bundleID = "com.menelaostx99.ripe"
 
 @main
 enum RipeMain {
@@ -11,7 +12,7 @@ enum RipeMain {
     let args = Array(CommandLine.arguments.dropFirst())
     // `Ripe toggle`, `Ripe status`, …: talk to the running app and leave.
     // (Launch Services may pass arguments of its own, which start with "-".)
-    if let first = args.first, !first.hasPrefix("-") {
+    if let first = args.first, first == "-h" || first == "--help" || !first.hasPrefix("-") {
       exit(CommandLineClient.run(args))
     }
 
@@ -61,7 +62,7 @@ enum CommandLineClient {
       phase <focus|break>       switch phase
       minutes <focus|break> <n> the saved length of a phase
       extend <n>                add (or with -n, take off) minutes, this session only
-      mix <name>                load a saved mix
+      mix <name>                load a saved mix (an unknown name is an error)
       option <name> <on|off>    autoBreaks, autoFocus, soundsWithFocus, focusDnd,
                                 keepAwake, chime, overlay
       sounds                    play or stop the mix
@@ -80,6 +81,14 @@ enum CommandLineClient {
       print(usage)
       return 0
     }
+    // Asked first, so "not running" is known and not guessed from silence.
+    let me = ProcessInfo.processInfo.processIdentifier
+    let running = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+      .contains { $0.processIdentifier != me }
+    if !running {
+      FileHandle.standardError.write(Data("Ripe is not running. Open it with: open -a Ripe\n".utf8))
+      return 1
+    }
     let token = UUID().uuidString
     let listener = ReplyListener(token: token)
     let center = DistributedNotificationCenter.default()
@@ -94,8 +103,8 @@ enum CommandLineClient {
     center.removeObserver(listener)
 
     guard let output = listener.output else {
-      FileHandle.standardError.write(Data("Ripe is not running. Open it with: open -a Ripe\n".utf8))
-      return 1
+      FileHandle.standardError.write(Data("Ripe is running but did not answer in time.\n".utf8))
+      return 3
     }
     if output.hasPrefix("error:") {
       FileHandle.standardError.write(Data((output + "\n").utf8))

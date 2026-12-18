@@ -30,16 +30,20 @@ The tomato appears in the menu bar. To have it there after every restart,
 turn on **Open Ripe at login** in Settings.
 
 The build fetches Blanket's fourteen sounds from
-[its repository](https://github.com/rafaelmardojai/blanket) (release 0.8.0)
-and bundles them into the app. Ripe itself never goes online.
+[its repository](https://github.com/rafaelmardojai/blanket) (release 0.8.0, at one fixed commit), checks every file against the checksums
+in `Support/sounds.sha256`, and bundles them into the app. Ripe itself never
+goes online.
 
-### Without building
+### Downloads
 
-Every push builds the app on GitHub (the **Build** workflow). Download
-`Ripe-macOS` from the latest run's artifacts, unzip it, and move `Ripe.app`
-to Applications. The app is not notarized, so macOS will refuse to open it
-the first time: right-click it, choose **Open**, then **Open** again (or run
-`xattr -dr com.apple.quarantine /Applications/Ripe.app`).
+There is no packaged release yet: building from source, as above, is the way
+to install Ripe. A signed and notarized download will be published under
+**Releases** when there is one.
+
+The **Build** workflow does upload an app for every commit, but those are
+test builds for checking a change, named after the commit they were built
+from. They are not reviewed releases; they are built for Apple silicon only,
+and they are not notarized, so macOS will rightly refuse to open them.
 
 ## Use
 
@@ -87,8 +91,16 @@ uses two shortcuts that you make once in the **Shortcuts** app:
 3. Turn on **Silence notifications while focusing** in Ripe's Settings.
 
 Ripe runs the first when a focus session starts and the second when it ends
-or pauses. Unlike on Omarchy, Ripe cannot tell whether Do Not Disturb was
-already on, so it will switch it off at the end of a session either way.
+or pauses, and when you quit Ripe mid-session. It treats Do Not Disturb as
+its own to switch off only once the first shortcut has run and succeeded;
+`ripe status` reports what it has actually done (`"quiet"`), not what the
+option asks for. If Ripe is force-quit or crashes mid-session, it switches
+Do Not Disturb off the next time it opens.
+
+macOS does not tell Ripe whether Do Not Disturb was already on, so the
+second shortcut switches it off either way. If you use Do Not Disturb
+yourself, make a separate Focus for Ripe in System Settings → Focus and pick
+that one in both shortcuts; your own stays untouched.
 
 **Keep the screen awake while focusing** needs nothing: Ripe holds a power
 assertion while you focus and lets it go when focus ends.
@@ -117,9 +129,24 @@ ripe status                 # JSON
 ripe quit
 ```
 
-The same commands work as links, which Shortcuts, Raycast, Alfred, or a
-hotkey app can open: `open -g "ripe://toggle"`, `ripe://extend/5`,
-`ripe://mix/Rainy%20café`.
+Commands that are not understood change nothing and exit with an error.
+
+### Links
+
+`ripe://panel` opens the panel. That is all a link can do unless you turn on
+**Let ripe:// links control the timer** in Settings; then links can also
+`toggle`, `start`, `pause`, `skip`, `reset`, `phase/<focus|break>` and
+`extend/<minutes>`, for Shortcuts, Raycast, Alfred, or a hotkey app:
+`open -g "ripe://toggle"`. A link can come from any web page, so links can
+never change settings or sounds, show the time's-up screen, or quit Ripe.
+
+### Who can control Ripe
+
+The `ripe` command reaches the app through macOS's distributed
+notifications, which any program running under your account can also send
+and observe. So, like your settings file, the timer is open to software you
+already run as yourself, and to nothing outside your account: Ripe opens no
+network port. The commands are limited to the list above.
 
 ## Files
 
@@ -127,6 +154,7 @@ hotkey app can open: `open -g "ripe://toggle"`, `ripe://extend/5`,
 | --- | --- |
 | `~/Library/Application Support/Ripe/settings.json` | Lengths, options, your mix, and saved mixes (the plugin's format) |
 | `~/Library/Application Support/Ripe/state.json` | The running timer, so it survives a restart |
+| Preferences (`defaults read com.menelaostx99.ripe`) | The global shortcut, and whether links may control the timer |
 
 ## Remove
 
@@ -135,6 +163,7 @@ Quit Ripe (⌘Q in the panel, or **Quit Ripe** in its menu), turn off
 
 ```bash
 rm -rf /Applications/Ripe.app ~/Library/Application\ Support/Ripe
+defaults delete com.menelaostx99.ripe
 rm -f /usr/local/bin/ripe
 ```
 

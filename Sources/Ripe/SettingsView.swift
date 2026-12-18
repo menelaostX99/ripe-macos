@@ -31,6 +31,8 @@ struct SettingsView: View {
       }
       Section(L.t("settings.general")) {
         ShortcutRow(shortcut: shortcut)
+        Toggle(L.t("option.links"),
+               isOn: Binding(get: { store.linksControl }, set: { store.setLinksControl($0) }))
         Toggle(L.t("option.launchAtLogin"),
                isOn: Binding(get: { store.launchAtLogin }, set: { store.setLaunchAtLogin($0) }))
       }

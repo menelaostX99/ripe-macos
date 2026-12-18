@@ -65,7 +65,10 @@
     "one": "%1 minute de concentration terminée. Éloignez-vous de l'écran.",
     "other": "%1 minutes de concentration terminées. Éloignez-vous de l'écran."
   },
-  "alert.focus.body": "Place à une pause de %1 minutes.",
+  "alert.focus.body": {
+    "one": "Place à une pause de %1 minute.",
+    "other": "Place à une pause de %1 minutes."
+  },
   "alert.focus.running": "Votre pause se termine dans %1",
   "alert.focus.accept": "Démarrer la pause",
   "alert.focus.decline": "Sauter la pause",
@@ -76,7 +79,10 @@
     "one": "Votre pause de %1 minute est terminée.",
     "other": "Votre pause de %1 minutes est terminée."
   },
-  "alert.break.body": "Prêt pour %1 minutes de concentration ?",
+  "alert.break.body": {
+    "one": "Prêt pour %1 minute de concentration ?",
+    "other": "Prêt pour %1 minutes de concentration ?"
+  },
   "alert.break.running": "Concentration · %1 restantes",
   "alert.break.accept": "Démarrer la concentration",
   "alert.break.keys": "Entrée pour continuer · 5 pour cinq minutes de plus · Échap pour fermer",
@@ -108,5 +114,6 @@
   "settings.timer": "Minuteur",
   "settings.timesup": "Quand le temps est écoulé",
   "settings.focus": "Pendant la concentration",
-  "settings.general": "Général"
+  "settings.general": "Général",
+  "option.links": "Autoriser les liens ripe:// à contrôler le minuteur"
 }

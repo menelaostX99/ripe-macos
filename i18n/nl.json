@@ -65,7 +65,10 @@
     "one": "%1 minuut focus voltooid. Stap weg van het scherm.",
     "other": "%1 minuten focus voltooid. Stap weg van het scherm."
   },
-  "alert.focus.body": "Tijd voor %1 minuten pauze.",
+  "alert.focus.body": {
+    "one": "Tijd voor %1 minuut pauze.",
+    "other": "Tijd voor %1 minuten pauze."
+  },
   "alert.focus.running": "Je pauze eindigt over %1",
   "alert.focus.accept": "Start de pauze",
   "alert.focus.decline": "Sla de pauze over",
@@ -76,7 +79,10 @@
     "one": "Je pauze van %1 minuut is voorbij.",
     "other": "Je pauze van %1 minuten is voorbij."
   },
-  "alert.break.body": "Klaar voor %1 minuten focus?",
+  "alert.break.body": {
+    "one": "Klaar voor %1 minuut focus?",
+    "other": "Klaar voor %1 minuten focus?"
+  },
   "alert.break.running": "Gefocust · nog %1",
   "alert.break.accept": "Start met focussen",
   "alert.break.keys": "Enter om door te gaan · 5 voor nog vijf minuten · Esc om te sluiten",
@@ -108,5 +114,6 @@
   "settings.timer": "Timer",
   "settings.timesup": "Als de tijd om is",
   "settings.focus": "Tijdens focus",
-  "settings.general": "Algemeen"
+  "settings.general": "Algemeen",
+  "option.links": "Laat ripe://-links de timer bedienen"
 }

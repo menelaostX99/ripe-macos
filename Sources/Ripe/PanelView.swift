@@ -82,7 +82,8 @@ struct PhaseTabs: View {
             .foregroundColor(current ? Theme.fg : Theme.dim)
             .frame(width: half, height: height - inset * 2)
             .contentShape(Rectangle())
-            .onTapGesture { store.selectPhase(phase) }
+            // The phase already chosen is left alone: only Start over resets.
+            .onTapGesture { if phase != store.phase { store.selectPhase(phase) } }
         }
       }
       .padding(.horizontal, inset)
