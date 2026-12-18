@@ -116,10 +116,10 @@
   "settings.focus": "Durante o foco",
   "settings.general": "Geral",
   "option.links": "Permitir que ligações ripe:// controlem o temporizador",
-  "dnd.unknown.title": "Verifique o Não incomodar",
-  "dnd.unknown.body": "O Ripe não conseguiu confirmar se o atalho do Não incomodar terminou, por isso não vai alterá-lo sozinho até que verifique. Abra a central de controlo para ver se está ativado.",
-  "dnd.unknown.off": "Desativar o Não incomodar",
-  "dnd.unknown.fine": "Está bem assim",
+  "dnd.unknown.title": "Verifique a concentração",
+  "dnd.unknown.body": "Verifique o modo de concentração na central de controlo. As alterações automáticas estão em pausa e assim continuarão até ao fim da sessão, qualquer que seja a sua escolha.",
+  "dnd.unknown.off": "Desativar o modo",
+  "dnd.unknown.fine": "Deixar como está",
   "option.localAutomation": "Permitir que o comando ripe e outras apps controlem o Ripe",
   "option.localAutomation.note": "Permite que o comando ripe e qualquer app da sua sessão usem os comandos do Ripe e leiam o seu estado."
 }

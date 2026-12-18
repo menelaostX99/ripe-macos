@@ -116,10 +116,10 @@
   "settings.focus": "Durante el enfoque",
   "settings.general": "General",
   "option.links": "Permitir que los enlaces ripe:// controlen el temporizador",
-  "dnd.unknown.title": "Comprueba No molestar",
-  "dnd.unknown.body": "Ripe no pudo confirmar si su atajo de No molestar terminó, así que no cambiará No molestar por su cuenta hasta que lo compruebes. Abre el Centro de control para ver si está activado.",
-  "dnd.unknown.off": "Desactivar No molestar",
-  "dnd.unknown.fine": "Está bien así",
+  "dnd.unknown.title": "Revisa el modo de concentración",
+  "dnd.unknown.body": "Revisa el modo de concentración en el Centro de control. Los cambios automáticos están en pausa. Con ambas opciones seguirán en pausa hasta el final de la sesión.",
+  "dnd.unknown.off": "Desactivar el modo",
+  "dnd.unknown.fine": "Dejar como está",
   "option.localAutomation": "Permitir que el comando ripe y otras apps controlen Ripe",
   "option.localAutomation.note": "Permite que el comando ripe y cualquier app de tu sesión usen los comandos de Ripe y lean su estado."
 }

@@ -98,10 +98,10 @@
   "settings.focus": "集中している間",
   "settings.general": "一般",
   "option.links": "ripe:// リンクによるタイマーの操作を許可",
-  "dnd.unknown.title": "おやすみモードを確認してください",
-  "dnd.unknown.body": "Ripe はおやすみモードのショートカットが完了したか確認できませんでした。確認するまで、Ripe がおやすみモードを自動で切り替えることはありません。コントロールセンターでオンかどうか確認してください。",
-  "dnd.unknown.off": "おやすみモードをオフにする",
-  "dnd.unknown.fine": "このままで問題ない",
+  "dnd.unknown.title": "集中モードを確認",
+  "dnd.unknown.body": "コントロールセンターで集中モードを確認してください。自動切り替えは一時停止中です。どちらを選んでも、このセッションが終わるまで自動切り替えは再開しません。",
+  "dnd.unknown.off": "集中モードをオフ",
+  "dnd.unknown.fine": "そのままにする",
   "option.localAutomation": "ripe コマンドとほかの App に Ripe の操作を許可",
   "option.localAutomation.note": "ripe コマンドと、ログイン中のすべての App が Ripe のコマンドを使い、状態を読み取れるようにします。"
 }

@@ -55,19 +55,10 @@ final class RipeStore: NSObject, ObservableObject {
   @Published private(set) var linksControl = UserDefaults.standard.bool(forKey: "links.control")
   /// No settings file was there: Ripe has never run on this Mac.
   private(set) var firstRun = false
-  /// Ripe's last confirmed Do Not Disturb action was switching it on, so it
-  /// owes an Off. Set only when the On shortcut has run and succeeded;
-  /// cleared only when the Off shortcut has.
-  private var heldDnd = false
-  /// A Do Not Disturb shortcut started and its outcome is unknown. Ripe then
-  /// switches nothing by itself until the user has checked (see Settings).
-  @Published private(set) var dndUncertain = false
-  /// The Do Not Disturb shortcut running now, if any: which way it switches
-  /// and the run, whose id a late result must match.
-  private var dndPending: (on: Bool, run: ShortcutRun)?
-  /// The switch (on or off) that last definitely failed, so it is not run
-  /// again and again; cleared when a shortcut works or the wish changes.
-  private var dndFailed: Bool?
+  @Published private var focusControl = FocusControl()
+  var dndUncertain: Bool { focusControl.uncertain }
+  private var inFocusSession: Bool { phase == .focus && !idle }
+  private var dndRun: ShortcutRun?
   /// The look for the two shortcuts that is running now, if any.
   private var discovery: ShortcutRun?
   /// Ripe has been asked to quit: no new work starts.
@@ -142,7 +133,12 @@ final class RipeStore: NSObject, ObservableObject {
   }
 
   private func replace(_ next: RipeSettings) {
+    let enabling = !settings.focusDnd && next.focusDnd
     settings = Model.sanitize(next)
+    if enabling && focusControl.suppressed {
+      focusControl.reenable()
+      saveState()
+    }
     scheduleSave()
     syncSession()
     refreshSound()
@@ -250,6 +246,7 @@ final class RipeStore: NSObject, ObservableObject {
 
   private func applyTimer(_ next: RipeTimer) {
     timer = next
+    focusControl.updateSession(next)
     tick()
     syncSession()
     refreshSound()
@@ -442,19 +439,11 @@ final class RipeStore: NSObject, ObservableObject {
   // ---- quiet and awake
   //
   // While a focus session runs, Ripe can silence notifications and keep the
-  // display from sleeping. Keeping awake is a power assertion of Ripe's own,
-  // released the moment focus ends (or Ripe quits). Do Not Disturb has no
-  // API, so Ripe runs two shortcuts the user makes in the Shortcuts app;
-  // `heldDnd` remembers, across a restart, that it is Ripe's to turn off.
-
+  // display from sleeping. A manual choice only suppresses Focus automation.
   private func syncSession() {
-    if !isQuitting {
-      if dndFailed != nil && dndFailed != wantDnd { dndFailed = nil }
-      // One shortcut at a time, never after an unknown outcome, and Off only
-      // when Ripe's own On is on record.
-      if dndPending == nil && !dndUncertain && wantDnd != heldDnd && dndFailed != wantDnd {
-        if !wantDnd || focusShortcuts == true { switchDnd(wantDnd) }
-      }
+    if !isQuitting,
+       let command = focusControl.automatic(wanted: wantDnd, ready: focusShortcuts == true) {
+      switchDnd(command)
     }
 
     if wantAwake && awake == nil {
@@ -480,62 +469,54 @@ final class RipeStore: NSObject, ObservableObject {
     }
   }
 
-  /// Runs the shortcut that switches Do Not Disturb on or off. Nothing is
-  /// believed until it reports back: `heldDnd` changes only on success.
-  private func switchDnd(_ on: Bool, timeout: TimeInterval = 20) {
-    let store = self
-    var started: ShortcutRun?
-    let run = ShortcutRun(["run", on ? focusOnShortcut : focusOffShortcut], capture: false, timeout: timeout) { outcome in
-      MainActor.assumeIsolated {
-        if let run = started { store.dndSwitched(run.id, on: on, outcome: outcome) }
-      }
+  private func switchDnd(_ command: FocusControl.Command, timeout: TimeInterval = 20) {
+    let current = timer
+    let inSession = inFocusSession
+    guard let request = focusControl.begin(command, inSession: inSession, persist: {
+      Self.writeState(current, fields: $0)
+    }) else {
+      if isQuitting { stepQuit() }
+      else if dndUncertain { warnAboutFocus() }
+      return
     }
-    started = run
-    dndPending = (on, run)
+    let id = request.id
+    let name = command == .on ? focusOnShortcut : focusOffShortcut
+    let run = ShortcutRun(["run", name], capture: false, timeout: timeout, id: id) { [weak self] outcome in
+      MainActor.assumeIsolated { self?.dndSwitched(id, outcome: outcome) }
+    }
+    dndRun = run
     run.start()
   }
 
-  private func dndSwitched(_ id: UUID, on: Bool, outcome: ShortcutOutcome) {
-    // A late result from a run that is no longer the pending one is ignored.
-    guard let pending = dndPending, pending.run.id == id else { return }
-    dndPending = nil
-    switch outcome {
-    case .succeeded(_):
-      heldDnd = on
-      dndFailed = nil
-    case .notRun:
-      // It never started, so nothing changed.
-      dndFailed = on
-      NSLog("Ripe: the shortcut that turns Do Not Disturb \(on ? "on" : "off") could not be started")
-    case .unknown:
-      // It started; whether it switched anything is unknown.
-      dndUncertain = true
-      NSLog("Ripe: the shortcut that turns Do Not Disturb \(on ? "on" : "off") did not report success")
-    }
+  private func dndSwitched(_ id: UUID, outcome: ShortcutOutcome) {
+    guard focusControl.complete(id, outcome: outcome) else { return }
+    dndRun = nil
     saveState()
     if isQuitting {
       stepQuit()
     } else {
-      // The wish may have changed while the shortcut ran.
+      if dndUncertain { warnAboutFocus() }
       syncSession()
       app?.storeDidChange()
     }
   }
 
-  /// The user has checked Focus after an unknown outcome. `turnOff` runs
-  /// the Off shortcut once, at their request; otherwise the record is
-  /// simply cleared and Ripe owes nothing.
+  private func warnAboutFocus() {
+    notify(L.t("dnd.unknown.title"), L.t("dnd.unknown.body"))
+    app?.storeDidChange()
+  }
+
   func resolveDndUncertainty(turnOff: Bool) {
-    guard dndUncertain, dndPending == nil, !isQuitting else { return }
-    dndUncertain = false
-    dndFailed = nil
+    guard dndUncertain, focusControl.pending == nil, !isQuitting else { return }
     if turnOff {
-      heldDnd = true
-      switchDnd(false)
+      switchDnd(.manualOff)
     } else {
-      heldDnd = false
-      saveState()
-      syncSession()
+      let inSession = inFocusSession
+      focusControl.leaveAlone(inSession: inSession)
+      if !saveState() {
+        focusControl.interrupt()
+        warnAboutFocus()
+      }
     }
     app?.storeDidChange()
   }
@@ -544,11 +525,10 @@ final class RipeStore: NSObject, ObservableObject {
   /// is not started again.
   func checkShortcuts() {
     guard discovery == nil, !isQuitting else { return }
-    let store = self
-    var started: ShortcutRun?
-    let run = ShortcutRun(["list"], capture: true, timeout: 20) { outcome in
+    let id = UUID()
+    let run = ShortcutRun(["list"], capture: true, timeout: 20, id: id) { [weak self] outcome in
       MainActor.assumeIsolated {
-        guard let run = started, store.discovery?.id == run.id else { return }
+        guard let store = self, store.discovery?.id == id else { return }
         store.discovery = nil
         var ready = false
         if case .succeeded(let text) = outcome {
@@ -558,7 +538,6 @@ final class RipeStore: NSObject, ObservableObject {
         store.shortcutsChecked(ready)
       }
     }
-    started = run
     discovery = run
     run.start()
   }
@@ -610,8 +589,9 @@ final class RipeStore: NSObject, ObservableObject {
       "volume": Int((settings.master * 100).rounded()),
       // The last action the On or Off shortcut confirmed, not merely what
       // the options ask for; `quietUnknown` when an outcome was not reported.
-      "quiet": heldDnd,
-      "quietUnknown": dndUncertain,
+      "quiet": focusControl.held,
+      "quietUnknown": dndUncertain || focusControl.pending != nil,
+      "quietSuppressed": focusControl.suppressed,
       "awake": awake != nil,
     ]
     guard let data = try? JSONSerialization.data(withJSONObject: status, options: [.sortedKeys]) else { return "{}" }
@@ -626,13 +606,12 @@ final class RipeStore: NSObject, ObservableObject {
     if firstRun { writeSettings() }
     let raw = readJSON(Paths.state)
     let saved = Model.sanitizeState(raw)
-    heldDnd = saved.heldDnd
-    dndUncertain = saved.dndUncertain
+    focusControl = FocusControl(restoring: saved)
     let restored = Model.restore(raw, Date.ms)
     launchAtLogin = SMAppService.mainApp.status == .enabled
     applyTimer(restored.timer)
     if let missed = restored.missed { announceMissed(missed) }
-    if settings.focusDnd || heldDnd { checkShortcuts() }
+    if settings.focusDnd { checkShortcuts() }
     if dndUncertain { notify(L.t("dnd.unknown.title"), L.t("dnd.unknown.body")) }
   }
 
@@ -651,17 +630,22 @@ final class RipeStore: NSObject, ObservableObject {
     writeJSON(settings.json, to: Paths.settings)
   }
 
-  private func saveState() {
-    writeJSON([
+  @discardableResult
+  private func saveState() -> Bool {
+    Self.writeState(timer, fields: focusControl.fields)
+  }
+
+  private static func writeState(_ timer: RipeTimer, fields: [String: Bool]) -> Bool {
+    var state: [String: Any] = [
       "phase": timer.phase.rawValue,
       "status": timer.status.rawValue,
       "endsAt": timer.endsAt,
       "remainingMs": timer.remainingMs,
       "plannedMs": timer.plannedMs,
-      "heldDnd": heldDnd,
       "heldAwake": false,
-      "dndUncertain": dndUncertain,
-    ] as [String: Any], to: Paths.state)
+    ]
+    for (key, value) in fields { state[key] = value }
+    return writeJSON(state, to: Paths.state)
   }
 
   // ---- quitting
@@ -691,7 +675,7 @@ final class RipeStore: NSObject, ObservableObject {
     discovery?.cancel()
     discovery = nil
     // An Off already running counts as this quit's one attempt.
-    quitOffAttempted = dndPending?.on == false
+    quitOffAttempted = focusControl.pending.map { $0.command != .on } ?? false
     saveState()
     // The deadline is kept on the main queue, apart from any shortcut.
     DispatchQueue.main.asyncAfter(deadline: quitDeadline) { [weak self] in
@@ -706,7 +690,8 @@ final class RipeStore: NSObject, ObservableObject {
   private func stepQuit() {
     guard isQuitting, quitCompletion != nil else { return }
     let expired = DispatchTime.now() >= quitDeadline
-    let action = focusQuitAction(held: heldDnd, pending: dndPending != nil, uncertain: dndUncertain,
+    let action = focusQuitAction(held: focusControl.held, pending: focusControl.pending != nil,
+                                 uncertain: dndUncertain,
                                  offAttempted: quitOffAttempted, expired: expired)
     switch action {
     case .waitForResult:
@@ -716,15 +701,15 @@ final class RipeStore: NSObject, ObservableObject {
       let now = DispatchTime.now().uptimeNanoseconds
       let end = quitDeadline.uptimeNanoseconds
       let left = now < end ? Double(end - now) / 1e9 : 0
-      switchDnd(false, timeout: max(0.5, left))
+      switchDnd(.off, timeout: max(0.5, left))
     case .finish:
       completeQuit(warn: false)
     case .finishWithWarning:
       // A shortcut still running when time ran out has an unknown outcome.
-      if dndPending != nil {
-        dndPending?.run.cancel()
-        dndPending = nil
-        dndUncertain = true
+      if focusControl.pending != nil {
+        dndRun?.cancel()
+        dndRun = nil
+        focusControl.interrupt()
       }
       completeQuit(warn: true)
     }
@@ -734,7 +719,7 @@ final class RipeStore: NSObject, ObservableObject {
     guard let completion = quitCompletion else { return }
     quitCompletion = nil
     saveState()
-    if warn && (heldDnd || dndUncertain) {
+    if warn && (focusControl.held || dndUncertain) {
       notify(L.t("dnd.unknown.title"), L.t("dnd.unknown.body"))
     }
     completion()
@@ -744,6 +729,11 @@ final class RipeStore: NSObject, ObservableObject {
   func finishLocalShutdown() {
     guard !shutDownDone else { return }
     shutDownDone = true
+    if focusControl.pending != nil {
+      dndRun?.cancel()
+      dndRun = nil
+      focusControl.interrupt()
+    }
     ticker?.invalidate()
     ticker = nil
     lockWatch?.invalidate()
@@ -769,12 +759,15 @@ private func readJSON(_ url: URL) -> Any? {
   return try? JSONSerialization.jsonObject(with: data)
 }
 
-private func writeJSON(_ object: Any, to url: URL) {
-  guard let data = try? JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys]) else { return }
+@discardableResult
+private func writeJSON(_ object: Any, to url: URL) -> Bool {
+  guard let data = try? JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys]) else { return false }
   do {
     try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
     try (data + Data("\n".utf8)).write(to: url, options: .atomic)
+    return true
   } catch {
     NSLog("Ripe: could not write \(url.path): \(error.localizedDescription)")
+    return false
   }
 }

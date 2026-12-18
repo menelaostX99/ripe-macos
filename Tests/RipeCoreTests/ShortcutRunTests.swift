@@ -21,7 +21,7 @@ final class ShortcutRunTests: XCTestCase {
       done.fulfill()
     }
     runner.start()
-    wait(for: [done], timeout: timeout + 5)
+    withExtendedLifetime(runner) { wait(for: [done], timeout: timeout + 5) }
     // A second completion would arrive here, after the first.
     RunLoop.main.run(until: Date().addingTimeInterval(0.3))
     XCTAssertEqual(calls, 1, "completion must be called exactly once", file: file, line: line)
@@ -45,7 +45,7 @@ final class ShortcutRunTests: XCTestCase {
       done.fulfill()
     }
     runner.start()
-    wait(for: [done], timeout: 3)
+    withExtendedLifetime(runner) { wait(for: [done], timeout: 3) }
   }
 
   func testAStalledChildIsCutOffOnTime() {
@@ -72,5 +72,41 @@ final class ShortcutRunTests: XCTestCase {
     runner.cancel()
     RunLoop.main.run(until: Date().addingTimeInterval(1.6))
     XCTAssertFalse(called)
+  }
+
+  func testCancelDropsAResultAlreadyQueuedOnMain() {
+    var called = false
+    let run = ShortcutRun([], capture: false, timeout: 1,
+                          executable: URL(fileURLWithPath: "/nonexistent/shortcuts")) { _ in called = true }
+    run.start()
+    run.cancel()
+    RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+    XCTAssertFalse(called)
+  }
+
+  func testRunnersReleaseAfterDiscoverySwitchFailureTimeoutAndCancellation() {
+    for (script, capture, cancel) in [("echo ready", true, false), ("exit 0", false, false),
+                                      ("exit 1", true, false), ("exec sleep 3", true, false),
+                                      ("exec sleep 3", true, true)] {
+      let id = UUID()
+      let done = expectation(description: "result")
+      weak var released: ShortcutRun?
+      do {
+        let runner = ShortcutRun(["-c", script], capture: capture, timeout: 0.5,
+                                 executable: shell, id: id) { _ in
+          XCTAssertFalse(cancel)
+          done.fulfill()
+        }
+        released = runner
+        runner.start()
+        if cancel {
+          runner.cancel()
+          done.fulfill()
+        }
+        withExtendedLifetime(runner) { wait(for: [done], timeout: 4) }
+      }
+      RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+      XCTAssertNil(released)
+    }
   }
 }

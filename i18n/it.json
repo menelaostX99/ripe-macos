@@ -116,10 +116,10 @@
   "settings.focus": "Durante la concentrazione",
   "settings.general": "Generali",
   "option.links": "Consenti ai link ripe:// di controllare il timer",
-  "dnd.unknown.title": "Controlla Non disturbare",
-  "dnd.unknown.body": "Ripe non ha potuto confermare se il suo comando rapido per Non disturbare è terminato, quindi non cambierà Non disturbare da solo finché non controlli. Apri Centro di Controllo per vedere se è attivo.",
-  "dnd.unknown.off": "Disattiva Non disturbare",
-  "dnd.unknown.fine": "Va bene così",
+  "dnd.unknown.title": "Controlla Full immersion",
+  "dnd.unknown.body": "Controlla Full immersion nel Centro di Controllo. I cambi automatici sono sospesi e rimarranno tali fino al termine della sessione con entrambe le opzioni.",
+  "dnd.unknown.off": "Disattiva Full immersion",
+  "dnd.unknown.fine": "Lascia così",
   "option.localAutomation": "Consenti al comando ripe e ad altre app di controllare Ripe",
   "option.localAutomation.note": "Consente al comando ripe e a qualsiasi app della tua sessione di usare i comandi di Ripe e leggerne lo stato."
 }

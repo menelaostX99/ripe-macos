@@ -98,10 +98,10 @@
   "settings.focus": "专注时",
   "settings.general": "通用",
   "option.links": "允许 ripe:// 链接控制计时器",
-  "dnd.unknown.title": "请检查勿扰模式",
-  "dnd.unknown.body": "Ripe 无法确认其勿扰模式快捷指令是否已完成，因此在你检查之前不会自行切换勿扰模式。打开控制中心查看是否已开启。",
-  "dnd.unknown.off": "关闭勿扰模式",
-  "dnd.unknown.fine": "保持现状即可",
+  "dnd.unknown.title": "检查专注模式",
+  "dnd.unknown.body": "请在控制中心检查专注模式。自动切换已暂停。无论选择哪一项，本次计时结束前都不会恢复自动切换。",
+  "dnd.unknown.off": "关闭专注模式",
+  "dnd.unknown.fine": "保持现状",
   "option.localAutomation": "允许 ripe 命令和其他 App 控制 Ripe",
   "option.localAutomation.note": "允许 ripe 命令以及登录会话中的任何 App 使用 Ripe 的命令并读取其状态。"
 }

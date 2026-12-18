@@ -103,10 +103,10 @@
   "settings.focus": "Podczas skupienia",
   "settings.general": "Ogólne",
   "option.links": "Pozwól linkom ripe:// sterować minutnikiem",
-  "dnd.unknown.title": "Sprawdź tryb Nie przeszkadzać",
-  "dnd.unknown.body": "Ripe nie mógł potwierdzić, czy skrót trybu Nie przeszkadzać się zakończył, więc nie będzie go sam przełączać, dopóki tego nie sprawdzisz. Otwórz centrum sterowania, aby zobaczyć, czy jest włączony.",
-  "dnd.unknown.off": "Wyłącz Nie przeszkadzać",
-  "dnd.unknown.fine": "Jest dobrze tak, jak jest",
+  "dnd.unknown.title": "Sprawdź tryb skupienia",
+  "dnd.unknown.body": "Sprawdź tryb skupienia w centrum sterowania. Automatyczne przełączanie jest wstrzymane. Niezależnie od wyboru pozostanie wyłączone do końca sesji.",
+  "dnd.unknown.off": "Wyłącz tryb skupienia",
+  "dnd.unknown.fine": "Zostaw bez zmian",
   "option.localAutomation": "Pozwól poleceniu ripe i innym aplikacjom sterować Ripe",
   "option.localAutomation.note": "Pozwala poleceniu ripe i każdej aplikacji w Twojej sesji używać poleceń Ripe i odczytywać jego stan."
 }

@@ -146,9 +146,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
       iconStep = step
       button.image = TomatoPath.menuBarImage(level: Double(step) / 32)
     }
-    let title = store.idle ? "" : " " + store.clockText
+    let clock = store.idle ? "" : " " + store.clockText
+    let title = store.dndUncertain ? " ⚠︎" + clock : clock
     if button.title != title { button.title = title }
-    button.toolTip = popover.isShown ? nil : L.t("tooltip")
+    button.toolTip = popover.isShown ? nil : L.t(store.dndUncertain ? "dnd.unknown.title" : "tooltip")
     updatePulse()
   }
 
@@ -185,6 +186,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
   private func showMenu() {
     let menu = NSMenu()
     menu.autoenablesItems = false
+    if store.dndUncertain {
+      item(L.t("dnd.unknown.title"), #selector(menuOptions), in: menu)
+      menu.addItem(.separator())
+    }
     let toggle = store.running ? "action.pause" : store.paused ? "action.resume" : "action.start"
     let start = item(L.t(toggle), #selector(menuToggle), in: menu)
     if let combo = shortcut.combo { start.toolTip = combo.label }

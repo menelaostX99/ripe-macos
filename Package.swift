@@ -28,3 +28,8 @@ let package = Package(
     ),
   ]
 )
+
+// Linux can exercise the same core tests without AppKit or the macOS audio decoder.
+#if os(Linux)
+package.targets.removeAll { $0.name == "Ripe" || $0.name == "CVorbis" }
+#endif

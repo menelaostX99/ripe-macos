@@ -116,10 +116,10 @@
   "settings.focus": "Tijdens focus",
   "settings.general": "Algemeen",
   "option.links": "Laat ripe://-links de timer bedienen",
-  "dnd.unknown.title": "Controleer Niet storen",
-  "dnd.unknown.body": "Ripe kon niet bevestigen of de opdracht voor Niet storen klaar was, dus Ripe zet Niet storen niet meer zelf aan of uit tot je hebt gekeken. Open het bedieningspaneel om te zien of het aan staat.",
-  "dnd.unknown.off": "Zet Niet storen uit",
-  "dnd.unknown.fine": "Het is goed zo",
+  "dnd.unknown.title": "Controleer Focus",
+  "dnd.unknown.body": "Controleer Focus in het bedieningspaneel. Automatisch schakelen is gepauzeerd en blijft bij beide keuzes uit tot het einde van de sessie.",
+  "dnd.unknown.off": "Focus uitzetten",
+  "dnd.unknown.fine": "Zo laten",
   "option.localAutomation": "Laat de ripe-opdracht en andere apps Ripe bedienen",
   "option.localAutomation.note": "Laat de ripe-opdracht en elke app in je inlogsessie de opdrachten van Ripe gebruiken en de status lezen."
 }

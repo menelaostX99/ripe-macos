@@ -1,4 +1,5 @@
 import Foundation
+import CoreFoundation
 
 // The timer's rules and the settings' shape, ported from Model.js so the Mac
 // app and the Omarchy plugin agree on every rule and read the same files.
@@ -138,6 +139,7 @@ public struct SavedState: Equatable {
   public var heldAwake: Bool
   /// A Do Not Disturb shortcut started but its outcome is unknown.
   public var dndUncertain: Bool
+  public var dndSuppressed: Bool
 }
 
 public struct Finish: Equatable {
@@ -374,7 +376,8 @@ public enum Model {
       plannedMs: plannedMs.isFinite ? clamp(plannedMs, 0, maxSessionMs) : 0,
       heldDnd: boolean(src["heldDnd"]) == true,
       heldAwake: boolean(src["heldAwake"]) == true,
-      dndUncertain: boolean(src["dndUncertain"]) == true
+      dndUncertain: boolean(src["dndUncertain"]) == true,
+      dndSuppressed: boolean(src["dndSuppressed"]) == true
     )
   }
 

@@ -19,6 +19,14 @@ settings file format.
 You need the Xcode Command Line Tools (`xcode-select --install`); the full
 Xcode is not required.
 
+**Already have the source folder?** Quit any running copy of Ripe. Open
+Terminal in this folder and run `swift test && make run` to try this copy
+without replacing the app in Applications. If you have Node.js installed,
+`make test` also checks the translation files. The first build needs internet
+access to download the sounds.
+
+For a fresh install from GitHub, use the following commands.
+
 ```bash
 git clone https://github.com/menelaostX99/ripe-macos.git
 cd ripe-macos
@@ -80,39 +88,41 @@ already typing, and waits for the lock screen to clear.
 
 ## Silence notifications while focusing
 
-macOS lets no app switch Do Not Disturb (or any Focus) on by itself, so Ripe
-uses two shortcuts that you make once in the **Shortcuts** app:
+This option is off by default. For the safest setup, create a dedicated
+**Ripe** Focus in System Settings → Focus. In Shortcuts, use **Set Focus**
+to make two shortcuts with these exact names.
 
-1. Make a new shortcut named exactly **Ripe Focus On**. Add the action
-   **Set Focus**, and set it to turn **Do Not Disturb** **On** until
-   **Turned Off**.
-2. Make another named exactly **Ripe Focus Off**, with **Set Focus** turning
-   **Do Not Disturb** **Off**.
-3. Turn on **Silence notifications while focusing** in Ripe's Settings.
+1. **Ripe Focus On** turns your Ripe Focus on. Choose a time limit as a
+   backstop if possible. Ripe cannot update that limit when you extend a timer.
+2. **Ripe Focus Off** turns that same Focus off.
+3. In Ripe’s Settings, enable **Silence notifications while focusing**.
 
-Ripe runs the first when a focus session starts, and the second when it
-ends or pauses and when you quit Ripe mid-session. Ripe counts Do Not
-Disturb as its own to switch off only once **Ripe Focus On** has run and
-reported success, and runs **Ripe Focus Off** only then. `ripe status`
-reports the last action a shortcut confirmed (`"quiet"`), not what the
-option asks for.
+Existing shortcuts that target Do Not Disturb still work. Ripe cannot see
+which Focus a shortcut targets, whether it was on beforehand, or any manual
+changes you made. Use a dedicated Focus to avoid clearing your own Do Not
+Disturb. Ripe cannot restore the previously active Focus.
 
-**When Ripe quits**, it gives itself five seconds to hand Do Not Disturb
-back, then quits whatever happens. If a shortcut fails or does not report
-back in time, Ripe cannot know what state it left, so it switches nothing by
-itself from then on: it tells you, and Settings offers **Turn Do Not
-Disturb off** or **It's fine as it is**.
+Ripe runs On when focus starts or resumes. After a successful On, it runs
+Off when you pause, finish, or quit. A normal quit allows up to five seconds
+for cleanup. A crash or force-quit can leave Focus on until its time limit
+or until you switch it off yourself.
 
-**If Ripe is force-quit or crashes**, it can do nothing while it is closed.
-When it next opens, a focus session that has not yet run out resumes, and
-Do Not Disturb stays on with it; a session that ran out while Ripe was
-closed is reported, and Ripe then runs **Ripe Focus Off**, because its own
-On is still on record. Ripe does not restore whatever Focus you had before.
+**If you see ⚠︎ beside the tomato**, check Focus in Control Centre. Right-click
+the tomato and choose **Check Focus** to open Settings. **Leave as is** does
+nothing to your Focus. **Turn Focus off** requests Off once. Both choices
+pause automatic switching for the rest of this focus session, including
+pause, resume and relaunch. Start a fresh session or explicitly turn the
+setting off and back on to resume automation. If Off fails, you can try again.
 
-macOS does not tell Ripe whether Do Not Disturb was already on, so **Ripe
-Focus Off** switches it off either way. If you use Do Not Disturb yourself,
-make a separate Focus for Ripe in System Settings → Focus and pick that one
-in both shortcuts: then Ripe only ever switches its own.
+Ripe saves a recovery marker before running either shortcut. If it cannot
+save the marker, it skips the shortcut and warns you. On relaunch a running
+timer resumes if time remains. An expired timer is reported. In both cases,
+an interrupted switch or an old record of On prompts a check before Ripe
+changes Focus. Closing Ripe normally after a successful Off clears the claim.
+
+In `ripe status`, `quiet` records an outstanding confirmed On, `quietUnknown`
+means a switch is pending or needs checking, and `quietSuppressed` records
+your decision to pause automation. None of these reads macOS’s live Focus.
 
 **Keep the screen awake while focusing** needs nothing: Ripe holds a power
 assertion while you focus and lets it go when focus ends.
@@ -224,8 +234,15 @@ make test     # the string tests, then the Swift tests
 make run      # build and open
 ```
 
-`Sources/RipeCore` holds the timer's rules and the catalog reader, with no
-AppKit, so `swift test` covers them. `Sources/Ripe` is the app: `RipeStore`
+`swift test` runs the timer, Focus recovery, shortcut runner and translation
+catalog tests on macOS or Linux. Building the app requires macOS. For a
+manual test, use a temporary dedicated Focus, then try a normal quit during
+a session, removing the Off shortcut, and a force-quit followed by relaunch.
+Check both recovery choices while the timer is still running. Confirm that
+pause and resume leave your choice intact and a fresh session restores
+automation.
+
+`Sources/Ripe` is the app: `RipeStore`
 (the timer, sounds, and session), `SoundEngine`, `AppController` (menu bar,
 panel, keys, commands), `PanelView`, `SettingsView`, and `TimesUp`. The
 translations are in `i18n/`; to add a language, copy `en.json` to

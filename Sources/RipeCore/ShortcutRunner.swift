@@ -1,4 +1,9 @@
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#else
+import Glibc
+#endif
 
 /// How a run of /usr/bin/shortcuts ended.
 public enum ShortcutOutcome: Equatable {
@@ -19,7 +24,7 @@ public final class ShortcutRun: @unchecked Sendable {
   public static let outputLimit = 512 * 1024
   public static let shortcutsTool = URL(fileURLWithPath: "/usr/bin/shortcuts")
 
-  public let id = UUID()
+  public let id: UUID
   private let executable: URL
   private let arguments: [String]
   private let capture: Bool
@@ -35,11 +40,13 @@ public final class ShortcutRun: @unchecked Sendable {
   private var reachedEOF = false
   private var exited = false
   private var done = false
+  private var cancelled = false
 
   /// `executable` is the shortcuts tool unless a test stands in for it.
   public init(_ arguments: [String], capture: Bool, timeout: TimeInterval,
-              executable: URL = ShortcutRun.shortcutsTool,
+              executable: URL = ShortcutRun.shortcutsTool, id: UUID = UUID(),
               completion: @escaping (ShortcutOutcome) -> Void) {
+    self.id = id
     self.executable = executable
     self.arguments = arguments
     self.capture = capture
@@ -54,15 +61,6 @@ public final class ShortcutRun: @unchecked Sendable {
     process.standardInput = FileHandle.nullDevice
     if capture {
       process.standardOutput = pipe
-      pipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
-        let chunk = handle.availableData
-        if chunk.isEmpty {
-          handle.readabilityHandler = nil
-          self?.reachedEnd()
-        } else {
-          self?.received(chunk)
-        }
-      }
     } else {
       process.standardOutput = FileHandle.nullDevice
       reachedEOF = true
@@ -74,15 +72,17 @@ public final class ShortcutRun: @unchecked Sendable {
     do {
       try process.run()
     } catch {
-      pipe.fileHandleForReading.readabilityHandler = nil
       finish(.notRun)
       return
     }
     // The child has its own copy of the writing end; Ripe's must be closed
     // or the reader would never see the end of the output.
-    if capture { try? pipe.fileHandleForWriting.close() }
+    if capture {
+      try? pipe.fileHandleForWriting.close()
+      readOutput()
+    }
     DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: deadline) { [weak self] in
-      self?.ranOutOfTime()
+      self?.abortRun()
     }
   }
 
@@ -90,14 +90,39 @@ public final class ShortcutRun: @unchecked Sendable {
   public func cancel() {
     lock.lock()
     let wasDone = done
+    cancelled = true
     done = true
     lock.unlock()
-    stopReading()
     if !wasDone && process.isRunning { process.terminate() }
   }
 
-  private func stopReading() {
-    if capture { pipe.fileHandleForReading.readabilityHandler = nil }
+  private var active: Bool {
+    lock.lock()
+    defer { lock.unlock() }
+    return !done
+  }
+
+  // A single background reader drains buffered data even if the child has
+  // already closed its pipe. A bounded poll also handles inherited write
+  // descriptors without retaining the runner until the last writer exits.
+  private func readOutput() {
+    let handle = pipe.fileHandleForReading
+    DispatchQueue.global(qos: .utility).async { [weak self] in
+      defer { try? handle.close() }
+      var descriptor = pollfd(fd: handle.fileDescriptor, events: Int16(POLLIN), revents: 0)
+      let capacity = 16384
+      var buffer = [UInt8](repeating: 0, count: capacity)
+      while self?.active == true {
+        let ready = poll(&descriptor, 1, 100)
+        if ready == 0 || (ready < 0 && errno == EINTR) { continue }
+        guard ready > 0 else { self?.abortRun(); return }
+        let count = read(descriptor.fd, &buffer, capacity)
+        if count < 0 && (errno == EINTR || errno == EAGAIN) { continue }
+        guard count >= 0 else { self?.abortRun(); return }
+        if count == 0 { self?.reachedEnd(); return }
+        self?.received(Data(buffer.prefix(count)))
+      }
+    }
   }
 
   private func received(_ chunk: Data) {
@@ -138,18 +163,11 @@ public final class ShortcutRun: @unchecked Sendable {
     finish(succeeded && !tooMuch ? .succeeded(text) : .unknown)
   }
 
-  private func ranOutOfTime() {
-    lock.lock()
-    let finished = done
-    lock.unlock()
-    guard !finished else { return }
-    // Whatever still holds the output open is no longer listened to.
-    stopReading()
-    if process.isRunning { process.terminate() }
-    finish(.unknown)
+  private func abortRun() {
+    finish(.unknown, terminate: true)
   }
 
-  private func finish(_ outcome: ShortcutOutcome) {
+  private func finish(_ outcome: ShortcutOutcome, terminate: Bool = false) {
     lock.lock()
     if done {
       lock.unlock()
@@ -157,9 +175,14 @@ public final class ShortcutRun: @unchecked Sendable {
     }
     done = true
     lock.unlock()
-    let completion = self.completion
+    if terminate && process.isRunning { process.terminate() }
     // The main queue is served by AppKit's run loop in its common modes,
     // which include the one it waits in while an app is asked to quit.
-    DispatchQueue.main.async { completion(outcome) }
+    DispatchQueue.main.async { [self] in
+      lock.lock()
+      let deliver = !cancelled
+      lock.unlock()
+      if deliver { completion(outcome) }
+    }
   }
 }
