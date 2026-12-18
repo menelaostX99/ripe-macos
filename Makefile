@@ -59,17 +59,9 @@ build/AppIcon.icns: Support/AppIcon.png
 	done
 	iconutil -c icns build/AppIcon.iconset -o $@
 
-# The new app is built and its signature checked before the old one is
-# touched, and it is copied in beside the old one before they are swapped.
+# Verify the staged app and preserve the previous copy if replacement fails.
 install: app
-	codesign --verify --deep --strict $(APP)
-	rm -rf /Applications/Ripe.app.new
-	cp -R $(APP) /Applications/Ripe.app.new
-	osascript -e 'quit app "Ripe"' 2>/dev/null || true
-	rm -rf /Applications/Ripe.app
-	mv /Applications/Ripe.app.new /Applications/Ripe.app
-	open /Applications/Ripe.app
-	@echo "Installed /Applications/Ripe.app"
+	sh Support/install.sh "$(APP)" /Applications
 
 # The `ripe` command: a link to the app's executable. It is never put over a
 # file that is not that link, and uninstall-cli removes only that link.

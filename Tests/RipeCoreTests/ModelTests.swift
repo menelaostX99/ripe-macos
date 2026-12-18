@@ -117,6 +117,29 @@ final class ModelTests: XCTestCase {
     XCTAssertEqual(Model.sanitizeState(["heldDnd": 1]).heldDnd, false)
   }
 
+  func testRestoredBreakUsesItsOwnTimeLimit() {
+    var raw: [String: Any] = ["phase": "break", "status": "paused",
+                              "remainingMs": 90 * MIN, "plannedMs": 120 * MIN]
+    let paused = Model.restore(raw, t0).timer
+    XCTAssertEqual(paused.remainingMs, 60 * MIN)
+    XCTAssertEqual(paused.plannedMs, 60 * MIN)
+    raw["status"] = "running"
+    raw["endsAt"] = t0 + 61 * MIN
+    XCTAssertEqual(Model.restore(raw, t0).timer, .idle(.rest))
+    raw["endsAt"] = t0 + 60 * MIN
+    XCTAssertEqual(Model.restore(raw, t0).timer.status, .running)
+    raw["phase"] = "focus"
+    raw["endsAt"] = t0 + 120 * MIN
+    XCTAssertEqual(Model.restore(raw, t0).timer.status, .running)
+  }
+
+  func testBreakAdjustmentCannotExceedOneHour() {
+    let rest = Model.begin(.idle(.rest), RipeSettings(), t0)
+    let extended = Model.adjust(rest, 120 * MIN, t0)
+    XCTAssertEqual(extended.endsAt, t0 + 60 * MIN)
+    XCTAssertEqual(extended.plannedMs, 60 * MIN)
+  }
+
   func testDamagedStateIsSurvived() {
     // A deadline centuries away, or not a number at all, never reaches the clock.
     let far: [String: Any] = ["phase": "break", "status": "running", "endsAt": 1e300, "plannedMs": 5 * MIN]

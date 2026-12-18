@@ -180,7 +180,12 @@ public enum Model {
   public static let maxMixName = 24
   public static let defaultLevel = 0.6
 
-  public static let maxSessionMs: Double = 180 * 60000
+  public static let maxSessionMs = maximumMs(for: .focus)
+
+  public static func maximumMs(for phase: Phase) -> Double {
+    Double(limits[phase]!.upperBound) * 60000
+  }
+
   /// A running session is never adjusted to less than this.
   public static let minLeftMs: Double = 1000
 
@@ -365,15 +370,17 @@ public enum Model {
 
   public static func sanitizeState(_ raw: Any?) -> SavedState {
     let src = raw as? [String: Any] ?? [:]
+    let phase = Phase(rawValue: src["phase"] as? String ?? "") ?? .focus
+    let ceiling = maximumMs(for: phase)
     let endsAt = number(src["endsAt"])
     let remainingMs = number(src["remainingMs"])
     let plannedMs = number(src["plannedMs"])
     return SavedState(
-      phase: Phase(rawValue: src["phase"] as? String ?? "") ?? .focus,
+      phase: phase,
       status: Status(rawValue: src["status"] as? String ?? "") ?? .idle,
       endsAt: endsAt.isFinite ? endsAt : 0,
-      remainingMs: remainingMs.isFinite ? clamp(remainingMs, 0, maxSessionMs) : 0,
-      plannedMs: plannedMs.isFinite ? clamp(plannedMs, 0, maxSessionMs) : 0,
+      remainingMs: remainingMs.isFinite ? clamp(remainingMs, 0, ceiling) : 0,
+      plannedMs: plannedMs.isFinite ? clamp(plannedMs, 0, ceiling) : 0,
       heldDnd: boolean(src["heldDnd"]) == true,
       heldAwake: boolean(src["heldAwake"]) == true,
       dndUncertain: boolean(src["dndUncertain"]) == true,
@@ -430,8 +437,9 @@ public enum Model {
   public static func adjust(_ timer: RipeTimer, _ deltaMs: Double, _ now: Double) -> RipeTimer {
     if timer.status == .idle || !deltaMs.isFinite || deltaMs == 0 { return timer }
     let left = timer.status == .running ? timer.endsAt - now : timer.remainingMs
-    let next = clamp(left + deltaMs, minLeftMs, maxSessionMs)
-    let planned = clamp(timer.plannedMs + (next - left), minLeftMs, maxSessionMs)
+    let ceiling = maximumMs(for: timer.phase)
+    let next = clamp(left + deltaMs, minLeftMs, ceiling)
+    let planned = clamp(timer.plannedMs + (next - left), minLeftMs, ceiling)
     var out = timer
     if timer.status == .running {
       out.endsAt = now + next
@@ -466,7 +474,7 @@ public enum Model {
                           remainingMs: state.remainingMs, plannedMs: state.plannedMs)
     // An end further off than any session can be is not a session: the
     // file is damaged, and the phase starts over at rest.
-    if timer.status == .running && timer.endsAt - now > maxSessionMs {
+    if timer.status == .running && timer.endsAt - now > maximumMs(for: timer.phase) {
       return Restored(timer: .idle(timer.phase), missed: nil)
     }
     if timer.status != .running || now < timer.endsAt {

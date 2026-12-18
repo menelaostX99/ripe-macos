@@ -154,7 +154,7 @@ final class RipeStore: NSObject, ObservableObject {
   func extend(_ minutes: Double) {
     var delta = minutes * 60000
     // The same ceiling as the saved length: 180 minutes of focus, 60 of break.
-    let ceiling = Double(Model.limits[phase]?.upperBound ?? 180) * 60000
+    let ceiling = Model.maximumMs(for: phase)
     if delta > 0 { delta = max(0, min(delta, ceiling - timer.plannedMs)) }
     applyTimer(Model.adjust(timer, delta, Date.ms))
   }

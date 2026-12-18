@@ -1,57 +1,69 @@
 # Ripe for macOS 🍅
 
+[![macOS build and tests](https://github.com/menelaostX99/ripe-macos/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/menelaostX99/ripe-macos/actions/workflows/build.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **A tomato in your menu bar that ripens while you focus.**
 
-![Ripe on macOS: starting a focus session from the menu bar, with the countdown beside the tomato](preview.gif)
+Set a focus timer, mix rain with a crackling fire, and get back to work.
+When time is up, Ripe dims the screen and invites you to take a break.
+You can also play the 14 ambient sounds without starting a timer.
 
-Click the tomato, set a session, mix yourself a soundscape of rain and
-crackling fire, and press play. When the time is up, the screen dims and a
-single quiet message tells you to step away. A native Swift app for macOS 13
-Ventura and later: free, open source, and private, with no network requests,
-no tracking and no history.
+[Install](#install) · [Controls](#use) · [Focus setup](#silence-notifications-while-focusing) · [Automation](#automation) · [Contributors](#contributors)
 
-Ripe began as a [plugin for Omarchy](https://github.com/menelaostX99/ripe), the
-Linux desktop; this is its Mac edition, with the same timer rules and the same
-settings file format.
+![Ripe on macOS showing the focus timer and sound mixer](preview.gif)
+
+Ripe is a native Swift app for **macOS 13 Ventura or later**. It keeps your
+preferences, saved mixes and current timer on your Mac. It has no account
+system, analytics or session history. This is the Mac edition of the
+[Ripe plugin for Omarchy](https://github.com/menelaostX99/ripe).
 
 ## Install
 
-You need the Xcode Command Line Tools (`xcode-select --install`); the full
-Xcode is not required.
+You need a Swift 5.9 or newer toolchain. If you don’t have Apple’s Command
+Line Tools, run `xcode-select --install` and finish the installation first.
+The first build downloads the sound files, so you’ll need an internet connection.
 
-**Already have the source folder?** Quit any running copy of Ripe. Open
-Terminal in this folder and run `swift test && make run` to try this copy
-without replacing the app in Applications. If you have Node.js installed,
-`make test` also checks the translation files. The first build needs internet
-access to download the sounds.
+### First install
 
-For a fresh install from GitHub, use the following commands.
+Run these commands in Terminal from a folder where you want to keep the source.
 
 ```bash
-git clone https://github.com/menelaostX99/ripe-macos.git
-cd ripe-macos
+git clone https://github.com/menelaostX99/ripe-macos.git &&
+cd ripe-macos &&
 make install
 ```
 
-`make install` builds `Ripe.app`, copies it to `/Applications`, and opens it.
-The tomato appears in the menu bar. To have it there after every restart,
-turn on **Open Ripe at login** in Settings.
+### Already downloaded Ripe?
 
-The build fetches Blanket's fourteen sounds from
-[its repository](https://github.com/rafaelmardojai/blanket) (release 0.8.0, at one fixed commit), checks every file against the checksums
-in `Support/sounds.sha256`, and bundles them into the app. Ripe itself never
-goes online.
+From inside the `ripe-macos` folder, run **`make install`**. To try the app
+without replacing the copy in Applications, quit Ripe and use `make run`.
+If you saw **`unable to resolve module dependency: 'XCTest'`** during
+`swift test`, you can skip the developer tests and run `make install`
+from that same folder. You don’t need to clone the project again.
 
-### Downloads
+### Update an existing installation
 
-There is no packaged release yet: building from source, as above, is the way
-to install Ripe. A signed and notarized download will be published under
-**Releases** when there is one.
+From your original clone on the `main` branch, quit Ripe and run the following.
 
-The **Build** workflow does upload an app for every commit, but those are
-test builds for checking a change, named after the commit they were built
-from. They are not reviewed releases; they are built for Apple silicon only,
-and they are not notarized, so macOS will rightly refuse to open them.
+```bash
+git pull --ff-only && make install
+```
+
+The installer verifies the staged copy before replacing `/Applications/Ripe.app`.
+It opens Ripe when finished. Look for the tomato in the menu bar. Turn on
+**Open Ripe at login** in Settings to start it automatically. Updating keeps
+your settings, mixes and timer.
+
+### What the build downloads
+
+The build fetches 14 recordings and their licence list from a fixed
+[Blanket commit](https://github.com/rafaelmardojai/blanket/tree/a961c1faeab69a61605b8733692b709ab5d2f09f)
+and verifies them against [the checksums](Support/sounds.sha256).
+Playback works offline.
+
+GitHub Actions produces Apple silicon test builds. They are ad hoc signed
+and have no Apple notarisation. For now, build Ripe from source.
 
 ## Use
 
@@ -127,7 +139,9 @@ your decision to pause automation. None of these reads macOS’s live Focus.
 **Keep the screen awake while focusing** needs nothing: Ripe holds a power
 assertion while you focus and lets it go when focus ends.
 
-## From the command line, a key binding, or Shortcuts
+## Automation
+
+### Command line
 
 `make cli` links a `ripe` command into `/usr/local/bin`, or wherever you
 say: `make cli BINDIR="$HOME/bin"` (an absolute path; spaces are fine). It
@@ -177,9 +191,8 @@ The `ripe` command reaches the app through macOS's distributed
 notifications, which any program running in your login session can also
 send and observe. That is why it is off until you turn it on: with it on,
 software already running as you can use the commands above and read
-Ripe's status. Ripe opens no network port. A channel that only the `ripe`
-command itself could use, checked by its code signature, needs a signed
-release, and is planned for one.
+Ripe's status. Ripe opens no network port. Leave local automation and
+timer links off unless you need them. Both are off by default.
 
 ## Files
 
@@ -191,12 +204,8 @@ release, and is planned for one.
 
 ## Remove
 
-Quit Ripe (⌘Q in the panel, or **Quit Ripe** in its menu), turn off
-**Open Ripe at login** first if you had it on, then remove the app:
-
-```bash
-rm -rf /Applications/Ripe.app
-```
+Turn off **Open Ripe at login** if enabled. Quit Ripe with ⌘Q in the panel
+or **Quit Ripe** in the menu. In Finder, move Ripe from Applications to the Trash.
 
 If you installed the `ripe` command, remove it from the project folder,
 with the same `BINDIR` you installed it with, if you gave one:
@@ -209,12 +218,10 @@ It removes only a link that points at Ripe. Without the project folder,
 check the link in Finder and delete it only if it points to
 `/Applications/Ripe.app/Contents/MacOS/Ripe`.
 
-To remove your settings, saved mixes and timer too (optional):
-
-```bash
-rm -rf ~/Library/Application\ Support/Ripe
-defaults delete com.menelaostx99.ripe
-```
+To remove your settings, saved mixes and timer too, use Finder’s **Go to Folder**
+to open `~/Library/Application Support/` and move the `Ripe` folder to the Trash.
+You can also clear shortcut and automation preferences with
+`defaults delete com.menelaostx99.ripe`.
 
 ## How it differs from the Omarchy plugin
 
@@ -229,15 +236,26 @@ defaults delete com.menelaostx99.ripe
 
 ## Developing
 
+Installing and running Ripe does not require the test suite. To run the
+Swift tests on macOS, use an Xcode toolchain with XCTest. If full Xcode
+is installed in Applications but your shell uses the standalone Command
+Line Tools, you can select Xcode for one command.
+
 ```bash
-make test     # the string tests, then the Swift tests
-make run      # build and open
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
 ```
 
-`swift test` runs the timer, Focus recovery, shortcut runner and translation
-catalog tests on macOS or Linux. Building the app requires macOS. For a
-manual test, use a temporary dedicated Focus, then try a normal quit during
-a session, removing the Off shortcut, and a force-quit followed by relaunch.
+| Command | What it checks |
+| --- | --- |
+| `swift test` | Timer, Focus recovery, shortcut processes, translations and installer checks on macOS or Linux |
+| `node tests/strings.test.js` | Translation keys and placeholders across all catalogues |
+| `sh tests/install.test.sh` | Installer safeguards and rollback in a temporary directory |
+| `make test` | All of the above, with Node.js and Swift installed |
+
+### Manual checks on a Mac
+
+Use a temporary dedicated Focus. Try quitting during a session, removing
+the Off shortcut and reopening Ripe after a force-quit.
 Check both recovery choices while the timer is still running. Confirm that
 pause and resume leave your choice intact and a fresh session restores
 automation.
@@ -248,6 +266,14 @@ panel, keys, commands), `PanelView`, `SettingsView`, and `TimesUp`. The
 translations are in `i18n/`; to add a language, copy `en.json` to
 `<code>.json` and translate the values. `tests/strings.test.js` checks every
 catalog and that every text the app shows exists.
+
+## Contributors
+
+- **[menelaostX99](https://github.com/menelaostX99)** created and maintains Ripe.
+- **Claude** (Anthropic) assisted with the [macOS implementation and the 1.0.1 changes](https://github.com/menelaostX99/ripe-macos/commit/ef4423740237203b84a66c177b76a0613f29e792).
+- **OpenAI Codex (ChatGPT)** contributed code review, [Focus recovery and shortcut fixes](https://github.com/menelaostX99/ripe-macos/commit/916c54f387137d8b59152c43b4356e0429a19581), regression tests and documentation.
+
+Claude and Codex were used during development. Ripe runs locally without an AI service.
 
 ## Credits
 

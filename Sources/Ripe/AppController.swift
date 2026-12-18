@@ -342,7 +342,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
     // The middle button over the menu bar icon skips.
     if let middle = NSEvent.addLocalMonitorForEvents(matching: [.otherMouseDown], handler: { [weak self] event in
-      guard let self = self, let button = self.statusItem.button, event.window === button.window else { return event }
+      guard event.buttonNumber == 2, let self = self, let button = self.statusItem.button,
+            event.window === button.window else { return event }
       self.store.skip()
       return nil
     }) {
