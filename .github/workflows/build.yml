@@ -1,0 +1,26 @@
+name: Build
+
+# Runs every test, builds Ripe.app, and keeps it as a download.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: String tests
+        run: node tests/strings.test.js
+      - name: Swift tests
+        run: swift test
+      - name: Build Ripe.app
+        run: make app
+      - name: Zip
+        working-directory: build
+        run: ditto -c -k --keepParent Ripe.app Ripe-macOS.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ripe-macOS
+          path: build/Ripe-macOS.zip

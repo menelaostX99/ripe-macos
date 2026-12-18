@@ -1,0 +1,114 @@
+import AppKit
+import RipeCore
+
+let commandNotification = Notification.Name("com.menelaostx99.ripe.command")
+let replyNotification = Notification.Name("com.menelaostx99.ripe.reply")
+
+@main
+enum RipeMain {
+  @MainActor
+  static func main() {
+    let args = Array(CommandLine.arguments.dropFirst())
+    // `Ripe toggle`, `Ripe status`, …: talk to the running app and leave.
+    // (Launch Services may pass arguments of its own, which start with "-".)
+    if let first = args.first, !first.hasPrefix("-") {
+      exit(CommandLineClient.run(args))
+    }
+
+    let app = NSApplication.shared
+    app.setActivationPolicy(.accessory)
+
+    // One Ripe at a time: a second copy opens the first one's panel instead.
+    if let id = Bundle.main.bundleIdentifier,
+       NSRunningApplication.runningApplications(withBundleIdentifier: id).count > 1 {
+      CommandLineClient.post(["panel"], token: "")
+      exit(0)
+    }
+
+    let store = RipeStore(soundsDirectory: Paths.sounds)
+    let controller = AppController(store: store)
+    app.delegate = controller
+    withExtendedLifetime(controller) {
+      app.run()
+    }
+  }
+}
+
+/// Waits for the running app's answer to one command.
+final class ReplyListener: NSObject {
+  let token: String
+  var output: String?
+
+  init(token: String) {
+    self.token = token
+    super.init()
+  }
+
+  @objc func received(_ note: Notification) {
+    guard note.object as? String == token else { return }
+    output = note.userInfo?["output"] as? String ?? ""
+  }
+}
+
+enum CommandLineClient {
+  static let usage = """
+    Usage: ripe <command> [arguments]
+
+      panel                     open or close the panel
+      toggle | start | pause    start or pause the timer
+      skip                      skip to the other phase
+      reset                     start the current phase over
+      phase <focus|break>       switch phase
+      minutes <focus|break> <n> the saved length of a phase
+      extend <n>                add (or with -n, take off) minutes, this session only
+      mix <name>                load a saved mix
+      option <name> <on|off>    autoBreaks, autoFocus, soundsWithFocus, focusDnd,
+                                keepAwake, chime, overlay
+      sounds                    play or stop the mix
+      sound <name>              add or remove a sound (rain, storm, wind, …)
+      volume <0-100>            the master volume
+      timesup <focus|break>     show the time's-up screen
+      dismiss                   close it
+      status                    the timer's state, as JSON
+      quit                      quit Ripe
+
+    The same commands work as links: open "ripe://extend/5"
+    """
+
+  static func run(_ args: [String]) -> Int32 {
+    if ["help", "--help", "-h"].contains(args[0]) {
+      print(usage)
+      return 0
+    }
+    let token = UUID().uuidString
+    let listener = ReplyListener(token: token)
+    let center = DistributedNotificationCenter.default()
+    center.addObserver(listener, selector: #selector(ReplyListener.received(_:)), name: replyNotification,
+                       object: nil, suspensionBehavior: .deliverImmediately)
+    post(args, token: token)
+
+    let deadline = Date().addingTimeInterval(3)
+    while listener.output == nil && Date() < deadline {
+      _ = RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.05))
+    }
+    center.removeObserver(listener)
+
+    guard let output = listener.output else {
+      FileHandle.standardError.write(Data("Ripe is not running. Open it with: open -a Ripe\n".utf8))
+      return 1
+    }
+    if output.hasPrefix("error:") {
+      FileHandle.standardError.write(Data((output + "\n").utf8))
+      return 2
+    }
+    if !output.isEmpty { print(output) }
+    return 0
+  }
+
+  static func post(_ args: [String], token: String) {
+    let message: [String: Any] = ["token": token, "args": args]
+    guard let data = try? JSONSerialization.data(withJSONObject: message) else { return }
+    DistributedNotificationCenter.default().postNotificationName(
+      commandNotification, object: String(decoding: data, as: UTF8.self), userInfo: nil, deliverImmediately: true)
+  }
+}
