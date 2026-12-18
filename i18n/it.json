@@ -115,5 +115,11 @@
   "settings.timesup": "Allo scadere del tempo",
   "settings.focus": "Durante la concentrazione",
   "settings.general": "Generali",
-  "option.links": "Consenti ai link ripe:// di controllare il timer"
+  "option.links": "Consenti ai link ripe:// di controllare il timer",
+  "dnd.unknown.title": "Controlla Non disturbare",
+  "dnd.unknown.body": "Ripe non ha potuto confermare se il suo comando rapido per Non disturbare è terminato, quindi non cambierà Non disturbare da solo finché non controlli. Apri Centro di Controllo per vedere se è attivo.",
+  "dnd.unknown.off": "Disattiva Non disturbare",
+  "dnd.unknown.fine": "Va bene così",
+  "option.localAutomation": "Consenti al comando ripe e ad altre app di controllare Ripe",
+  "option.localAutomation.note": "Consente al comando ripe e a qualsiasi app della tua sessione di usare i comandi di Ripe e leggerne lo stato."
 }

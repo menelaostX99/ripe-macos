@@ -97,5 +97,11 @@
   "settings.timesup": "時間になったら",
   "settings.focus": "集中している間",
   "settings.general": "一般",
-  "option.links": "ripe:// リンクによるタイマーの操作を許可"
+  "option.links": "ripe:// リンクによるタイマーの操作を許可",
+  "dnd.unknown.title": "おやすみモードを確認してください",
+  "dnd.unknown.body": "Ripe はおやすみモードのショートカットが完了したか確認できませんでした。確認するまで、Ripe がおやすみモードを自動で切り替えることはありません。コントロールセンターでオンかどうか確認してください。",
+  "dnd.unknown.off": "おやすみモードをオフにする",
+  "dnd.unknown.fine": "このままで問題ない",
+  "option.localAutomation": "ripe コマンドとほかの App に Ripe の操作を許可",
+  "option.localAutomation.note": "ripe コマンドと、ログイン中のすべての App が Ripe のコマンドを使い、状態を読み取れるようにします。"
 }

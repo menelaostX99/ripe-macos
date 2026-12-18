@@ -4,6 +4,9 @@ import RipeCore
 let commandNotification = Notification.Name("com.menelaostx99.ripe.command")
 let replyNotification = Notification.Name("com.menelaostx99.ripe.reply")
 let bundleID = "com.menelaostx99.ripe"
+/// Whether the `ripe` command, and other apps in this login session, may
+/// control Ripe. Off unless the user turns it on in Settings.
+let localAutomationKey = "automation.local"
 
 @main
 enum RipeMain {
@@ -22,7 +25,7 @@ enum RipeMain {
     // One Ripe at a time: a second copy opens the first one's panel instead.
     if let id = Bundle.main.bundleIdentifier,
        NSRunningApplication.runningApplications(withBundleIdentifier: id).count > 1 {
-      CommandLineClient.post(["panel"], token: "")
+      CommandLineClient.post(["reopen"], token: UUID().uuidString)
       exit(0)
     }
 
@@ -60,7 +63,7 @@ enum CommandLineClient {
       skip                      skip to the other phase
       reset                     start the current phase over
       phase <focus|break>       switch phase
-      minutes <focus|break> <n> the saved length of a phase
+      minutes <focus|break> <n> the saved length: whole minutes, 1-180 for focus, 1-60 for break
       extend <n>                add (or with -n, take off) minutes, this session only
       mix <name>                load a saved mix (an unknown name is an error)
       option <name> <on|off>    autoBreaks, autoFocus, soundsWithFocus, focusDnd,
@@ -73,7 +76,13 @@ enum CommandLineClient {
       status                    the timer's state, as JSON
       quit                      quit Ripe
 
-    The same commands work as links: open "ripe://extend/5"
+    The ripe command works only once "Allow the ripe command and other apps to
+    control Ripe" is on in Ripe's Settings.
+
+    ripe://panel opens the panel. Turn on timer links in Settings to also allow
+    toggle, start, pause, skip, reset, phase and extend as links. Any app or
+    web page can open a link, and starting or stopping the timer can also
+    change sounds, Do Not Disturb and the display, as your settings say.
     """
 
   static func run(_ args: [String]) -> Int32 {

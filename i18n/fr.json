@@ -115,5 +115,11 @@
   "settings.timesup": "Quand le temps est écoulé",
   "settings.focus": "Pendant la concentration",
   "settings.general": "Général",
-  "option.links": "Autoriser les liens ripe:// à contrôler le minuteur"
+  "option.links": "Autoriser les liens ripe:// à contrôler le minuteur",
+  "dnd.unknown.title": "Vérifiez Ne pas déranger",
+  "dnd.unknown.body": "Ripe n'a pas pu confirmer que son raccourci Ne pas déranger s'est terminé : il ne changera plus Ne pas déranger de lui-même tant que vous n'aurez pas vérifié. Ouvrez le centre de contrôle pour voir s'il est activé.",
+  "dnd.unknown.off": "Désactiver Ne pas déranger",
+  "dnd.unknown.fine": "C'est bon ainsi",
+  "option.localAutomation": "Autoriser la commande ripe et d'autres apps à contrôler Ripe",
+  "option.localAutomation.note": "Permet à la commande ripe et à toute app de votre session d'utiliser les commandes de Ripe et de lire son état."
 }

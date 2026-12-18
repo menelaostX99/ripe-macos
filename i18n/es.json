@@ -115,5 +115,11 @@
   "settings.timesup": "Cuando se acaba el tiempo",
   "settings.focus": "Durante el enfoque",
   "settings.general": "General",
-  "option.links": "Permitir que los enlaces ripe:// controlen el temporizador"
+  "option.links": "Permitir que los enlaces ripe:// controlen el temporizador",
+  "dnd.unknown.title": "Comprueba No molestar",
+  "dnd.unknown.body": "Ripe no pudo confirmar si su atajo de No molestar terminó, así que no cambiará No molestar por su cuenta hasta que lo compruebes. Abre el Centro de control para ver si está activado.",
+  "dnd.unknown.off": "Desactivar No molestar",
+  "dnd.unknown.fine": "Está bien así",
+  "option.localAutomation": "Permitir que el comando ripe y otras apps controlen Ripe",
+  "option.localAutomation.note": "Permite que el comando ripe y cualquier app de tu sesión usen los comandos de Ripe y lean su estado."
 }

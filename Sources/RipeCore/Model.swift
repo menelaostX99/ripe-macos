@@ -136,6 +136,8 @@ public struct SavedState: Equatable {
   public var plannedMs: Double
   public var heldDnd: Bool
   public var heldAwake: Bool
+  /// A Do Not Disturb shortcut started but its outcome is unknown.
+  public var dndUncertain: Bool
 }
 
 public struct Finish: Equatable {
@@ -371,7 +373,8 @@ public enum Model {
       remainingMs: remainingMs.isFinite ? clamp(remainingMs, 0, maxSessionMs) : 0,
       plannedMs: plannedMs.isFinite ? clamp(plannedMs, 0, maxSessionMs) : 0,
       heldDnd: boolean(src["heldDnd"]) == true,
-      heldAwake: boolean(src["heldAwake"]) == true
+      heldAwake: boolean(src["heldAwake"]) == true,
+      dndUncertain: boolean(src["dndUncertain"]) == true
     )
   }
 

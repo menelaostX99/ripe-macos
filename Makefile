@@ -18,7 +18,7 @@ BLANKET        := build/blanket-$(BLANKET_COMMIT)
 SOUNDS_OUT     := $(APP)/Contents/Resources/Sounds
 SOUNDS      := rain storm wind waves stream birds summer-night fireplace coffee-shop city train boat white-noise pink-noise
 
-.PHONY: all app install cli test clean run
+.PHONY: all app install cli uninstall-cli test clean run
 
 all: app
 
@@ -71,16 +71,36 @@ install: app
 	open /Applications/Ripe.app
 	@echo "Installed /Applications/Ripe.app"
 
-# Links the `ripe` command, but never over a command that is not Ripe's.
+# The `ripe` command: a link to the app's executable. It is never put over a
+# file that is not that link, and uninstall-cli removes only that link.
+# BINDIR must be absolute and may contain spaces: make cli BINDIR="$$HOME/My Tools"
+export BINDIR
+RIPE_EXECUTABLE := /Applications/Ripe.app/Contents/MacOS/Ripe
+export RIPE_EXECUTABLE
+
 cli:
-	@if [ -e "$(BINDIR)/ripe" ] || [ -L "$(BINDIR)/ripe" ]; then \
-	  if [ "$$(readlink "$(BINDIR)/ripe")" != "/Applications/Ripe.app/Contents/MacOS/Ripe" ]; then \
-	    echo "$(BINDIR)/ripe already exists and is not Ripe's; not replacing it. Try: make cli BINDIR=~/bin"; exit 1; \
-	  fi; \
+	@set -eu; \
+	case "$$BINDIR" in /*) ;; *) echo "Use an absolute BINDIR" >&2; exit 2 ;; esac; \
+	link="$$BINDIR/ripe"; \
+	if [ -L "$$link" ] && [ "$$(readlink "$$link")" = "$$RIPE_EXECUTABLE" ]; then \
+	  echo "Already linked at $$link"; \
+	elif [ -e "$$link" ] || [ -L "$$link" ]; then \
+	  echo "Refusing to replace $$link, which is not Ripe's. Try: make cli BINDIR=\"\$$HOME/bin\"" >&2; exit 1; \
+	else \
+	  mkdir -p "$$BINDIR"; \
+	  ln -s "$$RIPE_EXECUTABLE" "$$link"; \
+	  echo "Linked $$link. Turn on the ripe command in Ripe's Settings, then try: ripe status"; \
 	fi
-	mkdir -p $(BINDIR)
-	ln -sf /Applications/Ripe.app/Contents/MacOS/Ripe $(BINDIR)/ripe
-	@echo "Linked $(BINDIR)/ripe; try: ripe status"
+
+uninstall-cli:
+	@set -eu; \
+	case "$$BINDIR" in /*) ;; *) echo "Use an absolute BINDIR" >&2; exit 2 ;; esac; \
+	link="$$BINDIR/ripe"; \
+	if [ -L "$$link" ] && [ "$$(readlink "$$link")" = "$$RIPE_EXECUTABLE" ]; then \
+	  rm "$$link"; echo "Removed $$link"; \
+	else \
+	  echo "No Ripe link at $$link. Nothing removed."; \
+	fi
 
 test:
 	node tests/strings.test.js

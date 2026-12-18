@@ -90,25 +90,41 @@ uses two shortcuts that you make once in the **Shortcuts** app:
    **Do Not Disturb** **Off**.
 3. Turn on **Silence notifications while focusing** in Ripe's Settings.
 
-Ripe runs the first when a focus session starts and the second when it ends
-or pauses, and when you quit Ripe mid-session. It treats Do Not Disturb as
-its own to switch off only once the first shortcut has run and succeeded;
-`ripe status` reports what it has actually done (`"quiet"`), not what the
-option asks for. If Ripe is force-quit or crashes mid-session, it switches
-Do Not Disturb off the next time it opens.
+Ripe runs the first when a focus session starts, and the second when it
+ends or pauses and when you quit Ripe mid-session. Ripe counts Do Not
+Disturb as its own to switch off only once **Ripe Focus On** has run and
+reported success, and runs **Ripe Focus Off** only then. `ripe status`
+reports the last action a shortcut confirmed (`"quiet"`), not what the
+option asks for.
 
-macOS does not tell Ripe whether Do Not Disturb was already on, so the
-second shortcut switches it off either way. If you use Do Not Disturb
-yourself, make a separate Focus for Ripe in System Settings → Focus and pick
-that one in both shortcuts; your own stays untouched.
+**When Ripe quits**, it gives itself five seconds to hand Do Not Disturb
+back, then quits whatever happens. If a shortcut fails or does not report
+back in time, Ripe cannot know what state it left, so it switches nothing by
+itself from then on: it tells you, and Settings offers **Turn Do Not
+Disturb off** or **It's fine as it is**.
+
+**If Ripe is force-quit or crashes**, it can do nothing while it is closed.
+When it next opens, a focus session that has not yet run out resumes, and
+Do Not Disturb stays on with it; a session that ran out while Ripe was
+closed is reported, and Ripe then runs **Ripe Focus Off**, because its own
+On is still on record. Ripe does not restore whatever Focus you had before.
+
+macOS does not tell Ripe whether Do Not Disturb was already on, so **Ripe
+Focus Off** switches it off either way. If you use Do Not Disturb yourself,
+make a separate Focus for Ripe in System Settings → Focus and pick that one
+in both shortcuts: then Ripe only ever switches its own.
 
 **Keep the screen awake while focusing** needs nothing: Ripe holds a power
 assertion while you focus and lets it go when focus ends.
 
 ## From the command line, a key binding, or Shortcuts
 
-`make cli` links a `ripe` command into `/usr/local/bin` (or
-`make cli BINDIR=~/bin`). It talks to the running app:
+`make cli` links a `ripe` command into `/usr/local/bin`, or wherever you
+say: `make cli BINDIR="$HOME/bin"` (an absolute path; spaces are fine). It
+never replaces a file that is not its own link. Then turn on **Allow the
+ripe command and other apps to control Ripe** in Ripe's Settings: it is off
+until you do, and with it off every command but bringing Ripe forward is
+refused. The command talks to the running app:
 
 ```bash
 ripe panel                  # open or close the panel
@@ -116,13 +132,13 @@ ripe toggle                 # start or pause
 ripe skip
 ripe reset
 ripe phase break            # focus | break
-ripe minutes focus 50       # the saved length
+ripe minutes focus 50       # the saved length: whole minutes, 1-180 focus, 1-60 break
 ripe extend 5               # this session only; -5 shortens
 ripe mix "Rainy café"       # load a saved mix
 ripe option keepAwake on    # any option, on or off
 ripe sounds                 # play or stop the mix
 ripe sound rain             # add or remove a sound
-ripe volume 40
+ripe volume 40              # 0 to 100
 ripe timesup focus          # show the time's-up screen
 ripe dismiss
 ripe status                 # JSON
@@ -133,20 +149,27 @@ Commands that are not understood change nothing and exit with an error.
 
 ### Links
 
-`ripe://panel` opens the panel. That is all a link can do unless you turn on
-**Let ripe:// links control the timer** in Settings; then links can also
-`toggle`, `start`, `pause`, `skip`, `reset`, `phase/<focus|break>` and
-`extend/<minutes>`, for Shortcuts, Raycast, Alfred, or a hotkey app:
-`open -g "ripe://toggle"`. A link can come from any web page, so links can
-never change settings or sounds, show the time's-up screen, or quit Ripe.
+`ripe://panel` opens the panel. Turn on **Let ripe:// links control the
+timer** in Settings to also allow `toggle`, `start`, `pause`, `skip`,
+`reset`, `phase/<focus|break>` and `extend/<minutes>` as links, for
+Shortcuts, Raycast, Alfred, or a hotkey app: `open -g "ripe://toggle"`.
+
+Any app or web page can open a link. Links can never change settings or
+sounds, show the time's-up screen, or quit Ripe, but starting or stopping
+the timer does what your settings say a session does: it can start or stop
+the sounds, switch Do Not Disturb, keep the display awake, and bring up the
+time's-up screen when the time runs out. The `ripe` command has its own,
+separate switch.
 
 ### Who can control Ripe
 
 The `ripe` command reaches the app through macOS's distributed
-notifications, which any program running under your account can also send
-and observe. So, like your settings file, the timer is open to software you
-already run as yourself, and to nothing outside your account: Ripe opens no
-network port. The commands are limited to the list above.
+notifications, which any program running in your login session can also
+send and observe. That is why it is off until you turn it on: with it on,
+software already running as you can use the commands above and read
+Ripe's status. Ripe opens no network port. A channel that only the `ripe`
+command itself could use, checked by its code signature, needs a signed
+release, and is planned for one.
 
 ## Files
 
@@ -154,17 +177,33 @@ network port. The commands are limited to the list above.
 | --- | --- |
 | `~/Library/Application Support/Ripe/settings.json` | Lengths, options, your mix, and saved mixes (the plugin's format) |
 | `~/Library/Application Support/Ripe/state.json` | The running timer, so it survives a restart |
-| Preferences (`defaults read com.menelaostx99.ripe`) | The global shortcut, and whether links may control the timer |
+| Preferences (`defaults read com.menelaostx99.ripe`) | The global shortcut, and whether links and the `ripe` command may control Ripe |
 
 ## Remove
 
 Quit Ripe (⌘Q in the panel, or **Quit Ripe** in its menu), turn off
-**Open Ripe at login** first if you had it on, then:
+**Open Ripe at login** first if you had it on, then remove the app:
 
 ```bash
-rm -rf /Applications/Ripe.app ~/Library/Application\ Support/Ripe
+rm -rf /Applications/Ripe.app
+```
+
+If you installed the `ripe` command, remove it from the project folder,
+with the same `BINDIR` you installed it with, if you gave one:
+
+```bash
+make uninstall-cli                          # or: make uninstall-cli BINDIR="$HOME/My Tools"
+```
+
+It removes only a link that points at Ripe. Without the project folder,
+check the link in Finder and delete it only if it points to
+`/Applications/Ripe.app/Contents/MacOS/Ripe`.
+
+To remove your settings, saved mixes and timer too (optional):
+
+```bash
+rm -rf ~/Library/Application\ Support/Ripe
 defaults delete com.menelaostx99.ripe
-rm -f /usr/local/bin/ripe
 ```
 
 ## How it differs from the Omarchy plugin

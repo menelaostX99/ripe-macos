@@ -115,5 +115,11 @@
   "settings.timesup": "When time is up",
   "settings.focus": "While focusing",
   "settings.general": "General",
-  "option.links": "Let ripe:// links control the timer"
+  "option.links": "Let ripe:// links control the timer",
+  "dnd.unknown.title": "Check Do Not Disturb",
+  "dnd.unknown.body": "Ripe could not confirm whether its Do Not Disturb shortcut finished, so it will not switch Do Not Disturb by itself until you check. Open Control Centre to see whether it is on.",
+  "dnd.unknown.off": "Turn Do Not Disturb off",
+  "dnd.unknown.fine": "It's fine as it is",
+  "option.localAutomation": "Allow the ripe command and other apps to control Ripe",
+  "option.localAutomation.note": "Lets the ripe command, and any app running in your login session, use Ripe's commands and read its status."
 }

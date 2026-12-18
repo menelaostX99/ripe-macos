@@ -38,7 +38,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     alerts = AlertController(store: store)
     super.init()
     store.app = self
-    shortcut.onPress = { [weak self] in self?.store.toggle() }
+    shortcut.onPress = { [weak self] in
+      guard let self = self, !self.store.isQuitting else { return }
+      self.store.toggle()
+    }
     setUpStatusItem()
     setUpPopover()
     setUpMonitors()
@@ -65,6 +68,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
   /// A link can come from any web page or app, so it is held to far less
   /// than the command line: see `linkCommands`.
   func application(_ application: NSApplication, open urls: [URL]) {
+    if store.isQuitting { return }
     for url in urls where url.scheme?.lowercased() == "ripe" {
       var args: [String] = []
       if let host = url.host, !host.isEmpty { args.append(host) }
@@ -82,8 +86,23 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
   /// sounds, Do Not Disturb, the time's-up screen, or quitting.
   static let linkCommands: Set<String> = ["toggle", "start", "pause", "skip", "reset", "phase", "extend"]
 
+  /// Asked to quit: Do Not Disturb is handed back first, within five
+  /// seconds, while the app stays responsive. AppKit waits for the answer.
+  private var quitPending = false
+
+  func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+    // A second request while the first is still settling changes nothing:
+    // the first one goes on and ends the app.
+    if quitPending { return .terminateCancel }
+    quitPending = true
+    store.prepareForQuit(timeout: 5) {
+      sender.reply(toApplicationShouldTerminate: true)
+    }
+    return .terminateLater
+  }
+
   func applicationWillTerminate(_ notification: Notification) {
-    store.shutDown()
+    store.finishLocalShutdown()
   }
 
   // ---- the menu bar
@@ -406,25 +425,38 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
   // ---- commands
 
+  /// A request from the `ripe` command, or any app in this login session.
+  /// Only a request to bring Ripe forward is always answered; everything
+  /// else needs "Allow the ripe command and other apps to control Ripe".
   @objc nonisolated private func remoteCommand(_ note: Notification) {
-    guard let payload = note.object as? String,
+    guard let payload = note.object as? String, payload.utf8.count <= 16_384,
           let message = (try? JSONSerialization.jsonObject(with: Data(payload.utf8))) as? [String: Any],
           let token = message["token"] as? String,
-          let args = message["args"] as? [String]
+          let requestID = UUID(uuidString: token),
+          let args = message["args"] as? [String], args.count <= 16
     else { return }
     Task { @MainActor in
       // A request delivered twice is carried out once.
-      if self.handled.contains(token) { return }
-      self.handled.insert(token)
-      if self.handled.count > 64 { self.handled = [token] }
-      let output = self.run(args)
+      let key = requestID.uuidString
+      if self.handled.contains(key) { return }
+      self.handled.insert(key)
+      if self.handled.count > 64 { self.handled = [key] }
+      let output: String
+      if self.store.isQuitting {
+        output = "error: Ripe is quitting"
+      } else if args == ["reopen"] {
+        self.openPanel()
+        output = ""
+      } else if UserDefaults.standard.bool(forKey: localAutomationKey) {
+        output = self.run(args, from: .commandLine)
+      } else {
+        output = "error: the ripe command is turned off. Turn on “\(L.t("option.localAutomation"))” in Ripe’s Settings."
+      }
       DistributedNotificationCenter.default().postNotificationName(
         replyNotification, object: token, userInfo: ["output": output], deliverImmediately: true)
     }
   }
 
-  /// Runs one command and returns what it has to say: "" for most, JSON for
-  /// status, and "error: …" when the command was not understood.
   func run(_ args: [String], from source: CommandSource = .commandLine) -> String {
     guard let command = args.first?.lowercased() else { return "error: no command (try: ripe help)" }
     let rest = Array(args.dropFirst())
@@ -461,7 +493,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     if let count = counts[command], rest.count != count { return wrong }
 
     switch command {
-    case "panel": togglePanel()
+    // A link always opens the panel; the command toggles it.
+    case "panel": if source == .link { openPanel() } else { togglePanel() }
     case "toggle": store.toggle()
     case "start": store.start()
     case "pause": store.pause()
@@ -471,8 +504,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
       guard let next = phase(0) else { return wrong }
       store.selectPhase(next)
     case "minutes":
-      guard let which = phase(0), let count = number(1) else { return wrong }
-      store.setMinutes(which, Int(count))
+      // A saved length is a whole number of minutes within the phase's limits.
+      guard let which = phase(0), let minutes = Int(rest[1]),
+            let limits = Model.limits[which], limits.contains(minutes) else { return wrong }
+      store.setMinutes(which, minutes)
     case "extend":
       guard let count = number(0) else { return wrong }
       store.extend(count)

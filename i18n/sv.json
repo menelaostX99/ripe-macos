@@ -115,5 +115,11 @@
   "settings.timesup": "När tiden är ute",
   "settings.focus": "Under fokus",
   "settings.general": "Allmänt",
-  "option.links": "Låt ripe://-länkar styra timern"
+  "option.links": "Låt ripe://-länkar styra timern",
+  "dnd.unknown.title": "Kontrollera Stör ej",
+  "dnd.unknown.body": "Ripe kunde inte bekräfta om genvägen för Stör ej blev klar, så Ripe slår inte på eller av Stör ej själv förrän du har kontrollerat. Öppna Kontrollcenter för att se om det är på.",
+  "dnd.unknown.off": "Stäng av Stör ej",
+  "dnd.unknown.fine": "Det är bra som det är",
+  "option.localAutomation": "Låt ripe-kommandot och andra appar styra Ripe",
+  "option.localAutomation.note": "Låter ripe-kommandot och alla appar i din inloggningssession använda Ripes kommandon och läsa dess status."
 }

@@ -115,5 +115,11 @@
   "settings.timesup": "Når tiden er gået",
   "settings.focus": "Under fokus",
   "settings.general": "Generelt",
-  "option.links": "Lad ripe://-links styre timeren"
+  "option.links": "Lad ripe://-links styre timeren",
+  "dnd.unknown.title": "Tjek Forstyr ikke",
+  "dnd.unknown.body": "Ripe kunne ikke bekræfte, om genvejen til Forstyr ikke blev færdig, så Ripe slår ikke Forstyr ikke til eller fra af sig selv, før du har tjekket. Åbn Kontrolcenter for at se, om det er slået til.",
+  "dnd.unknown.off": "Slå Forstyr ikke fra",
+  "dnd.unknown.fine": "Det er fint, som det er",
+  "option.localAutomation": "Lad ripe-kommandoen og andre apps styre Ripe",
+  "option.localAutomation.note": "Lader ripe-kommandoen og alle apps i din login-session bruge Ripes kommandoer og læse dens status."
 }

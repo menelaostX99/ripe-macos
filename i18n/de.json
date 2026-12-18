@@ -115,5 +115,11 @@
   "settings.timesup": "Wenn die Zeit um ist",
   "settings.focus": "Während des Fokus",
   "settings.general": "Allgemein",
-  "option.links": "ripe://-Links dürfen den Timer steuern"
+  "option.links": "ripe://-Links dürfen den Timer steuern",
+  "dnd.unknown.title": "„Nicht stören“ prüfen",
+  "dnd.unknown.body": "Ripe konnte nicht bestätigen, ob sein Kurzbefehl für „Nicht stören“ fertig geworden ist, und schaltet „Nicht stören“ daher nicht mehr selbst, bis du nachgesehen hast. Im Kontrollzentrum siehst du, ob es aktiv ist.",
+  "dnd.unknown.off": "„Nicht stören“ ausschalten",
+  "dnd.unknown.fine": "Es ist in Ordnung so",
+  "option.localAutomation": "Dem ripe-Befehl und anderen Apps erlauben, Ripe zu steuern",
+  "option.localAutomation.note": "Erlaubt dem ripe-Befehl und jeder App in deiner Anmeldesitzung, Ripes Befehle zu nutzen und seinen Status zu lesen."
 }

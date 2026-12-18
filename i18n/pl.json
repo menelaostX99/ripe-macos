@@ -102,5 +102,11 @@
   "settings.timesup": "Gdy czas minie",
   "settings.focus": "Podczas skupienia",
   "settings.general": "Ogólne",
-  "option.links": "Pozwól linkom ripe:// sterować minutnikiem"
+  "option.links": "Pozwól linkom ripe:// sterować minutnikiem",
+  "dnd.unknown.title": "Sprawdź tryb Nie przeszkadzać",
+  "dnd.unknown.body": "Ripe nie mógł potwierdzić, czy skrót trybu Nie przeszkadzać się zakończył, więc nie będzie go sam przełączać, dopóki tego nie sprawdzisz. Otwórz centrum sterowania, aby zobaczyć, czy jest włączony.",
+  "dnd.unknown.off": "Wyłącz Nie przeszkadzać",
+  "dnd.unknown.fine": "Jest dobrze tak, jak jest",
+  "option.localAutomation": "Pozwól poleceniu ripe i innym aplikacjom sterować Ripe",
+  "option.localAutomation.note": "Pozwala poleceniu ripe i każdej aplikacji w Twojej sesji używać poleceń Ripe i odczytywać jego stan."
 }

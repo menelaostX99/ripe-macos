@@ -132,6 +132,26 @@ final class ModelTests: XCTestCase {
     XCTAssertEqual(Model.restore(old, t0).timer, .idle(.rest))
   }
 
+  func testFocusQuitActions() {
+    func decide(_ held: Bool, pending: Bool = false, uncertain: Bool = false,
+                attempted: Bool = false, expired: Bool = false) -> FocusQuitAction {
+      focusQuitAction(held: held, pending: pending, uncertain: uncertain,
+                      offAttempted: attempted, expired: expired)
+    }
+    XCTAssertEqual(decide(false), .finish)
+    XCTAssertEqual(decide(false, pending: true), .waitForResult)
+    XCTAssertEqual(decide(true), .requestOff)
+    XCTAssertEqual(decide(true, pending: true, attempted: true), .waitForResult)
+    XCTAssertEqual(decide(false, attempted: true), .finish)
+    XCTAssertEqual(decide(true, attempted: true), .finishWithWarning)
+    XCTAssertEqual(decide(false, uncertain: true), .finishWithWarning)
+    XCTAssertEqual(decide(false, pending: true, expired: true), .finishWithWarning)
+    XCTAssertEqual(decide(true, expired: true), .finishWithWarning)
+    // Old state files have no uncertainty flag: it reads as false.
+    XCTAssertEqual(Model.sanitizeState(["heldDnd": true] as [String: Any]).dndUncertain, false)
+    XCTAssertEqual(Model.sanitizeState(["dndUncertain": true] as [String: Any]).dndUncertain, true)
+  }
+
   func testStateFromDisk() throws {
     let json = #"{"phase":"break","status":"paused","endsAt":0,"remainingMs":120000,"plannedMs":300000,"heldDnd":true}"#
     let raw = try JSONSerialization.jsonObject(with: Data(json.utf8))
